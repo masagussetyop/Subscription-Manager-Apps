@@ -56,3 +56,15 @@ func resavingUnchangedKeepsAmounts(text: String) {
     d.priceText = "54.99"
     #expect(d.build() == nil)
 }
+
+@Test func sharedDraftKeepsNamedPeopleAndRejectsAnOverspentSplit() {
+    var d = valid
+    d.shared = true
+    d.members = [MemberDraft(name: "Budi"), MemberDraft(name: "  ")]
+    #expect(d.build()?.members.map(\.name) == ["Budi"])
+
+    d.members = [MemberDraft(name: "Budi", amountText: "200.000")]
+    #expect(d.build() == nil)
+    d.shared = false
+    #expect(d.build()?.members.isEmpty == true)
+}

@@ -12,6 +12,7 @@ struct SubscriptionListView: View {
     @State private var order = Order.next
     @State private var filter: SubStatus?
     @State private var editing: SubscriptionRecord?
+    @State private var sharing: SubscriptionRecord?
     @State private var deleting: SubscriptionRecord?
 
     var body: some View {
@@ -29,6 +30,7 @@ struct SubscriptionListView: View {
             Button(state.t("Tambah", "Add"), systemImage: "plus") { state.addingNew = true }
         }
         .sheet(item: $editing) { SubscriptionForm(record: $0) }
+        .sheet(item: $sharing) { SharedSheet(record: $0) }
         .confirmationDialog(state.t("Hapus", "Delete") + " \(deleting?.info.title ?? "")?", isPresented: Binding(
             get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
             Button(state.t("Hapus", "Delete"), role: .destructive) {
@@ -95,6 +97,12 @@ struct SubscriptionListView: View {
                 Text([info.method?.name ?? state.t("Tanpa metode", "No method"), info.cycle.label(state.language), categoryLabel(effectiveCategory(info), state.language)]
                     .filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.subheadline).foregroundStyle(.secondary)
+                if !info.members.isEmpty {
+                    Button(state.t("Patungan \(info.members.count + 1) orang · bagianmu ", "Shared by \(info.members.count + 1) · you pay ")
+                           + formatMoney(myShare(info))) { sharing = record }
+                        .buttonStyle(.link)
+                        .font(.subheadline)
+                }
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {

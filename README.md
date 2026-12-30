@@ -14,6 +14,7 @@ A macOS menu bar app that tracks your subscriptions, reminds you before you are 
 - A monthly calendar marking the billing dates.
 - Payment history per month, a 6-month chart and cost by category.
 - Categories filled in from the service name, a monthly budget, and a periodic "Still using these?" check.
+- Shared accounts: split a bill evenly or with custom amounts, track who has paid you, and copy a reminder message. Totals count only your share.
 - Trials become active subscriptions once they end.
 - Pick a common service or type your own. Several accounts of one service can be told apart with a label.
 - Back up and restore everything as a single JSON file.

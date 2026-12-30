@@ -1,10 +1,21 @@
 import Foundation
 import SubscriptionCore
 
+/// One person row in the form; an empty amount means an even share.
+struct MemberDraft: Identifiable {
+    var id = UUID()
+    var name = ""
+    var amountText = ""
+    /// Kept from the saved person; a new one owes from the start of this month.
+    var since: Date?
+}
+
 /// Form state; `build` returns nil while something required is missing.
 struct SubscriptionDraft {
     var name = ""
     var account = ""
+    var shared = false
+    var members: [MemberDraft] = []
     var priceText = ""
     var currency = "IDR"
     var estimateText = ""
@@ -21,6 +32,12 @@ struct SubscriptionDraft {
     init(_ info: SubscriptionInfo) {
         name = info.name
         account = info.account
+        shared = !info.members.isEmpty
+        let billed = effectiveMoney(info).currency
+        members = info.members.map {
+            MemberDraft(id: $0.id, name: $0.name, amountText: $0.amount.map { priceInput($0, currency: billed) } ?? "",
+                        since: $0.since)
+        }
         currency = info.currency
         priceText = priceInput(info.price, currency: info.currency)
         estimateText = info.idrEstimate.map { priceInput($0, currency: "IDR") } ?? ""
@@ -48,6 +65,19 @@ struct SubscriptionDraft {
             anchor: isTrial ? trialEnd : anchor, category: category, status: status,
             trialEnd: isTrial ? trialEnd : nil, notes: notes, cancelURL: cancelURL)
         info.account = account.trimmingCharacters(in: .whitespaces)
+        guard shared else { return info }
+        let month = appCalendar.dateInterval(of: .month, for: Date())?.start ?? Date()
+        for member in members {
+            let name = member.name.trimmingCharacters(in: .whitespaces)
+            guard !name.isEmpty else { continue }
+            var amount: Decimal?
+            if !member.amountText.trimmingCharacters(in: .whitespaces).isEmpty {
+                guard let value = parseAmount(member.amountText) else { return nil }
+                amount = value
+            }
+            info.members.append(Member(id: member.id, name: name, amount: amount, since: member.since ?? month))
+        }
+        guard info.members.compactMap(\.amount).reduce(0, +) <= effectiveMoney(info).amount else { return nil }
         return info
     }
 }

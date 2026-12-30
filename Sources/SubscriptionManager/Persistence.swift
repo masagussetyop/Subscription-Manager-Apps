@@ -38,6 +38,9 @@ import SubscriptionCore
     var id: UUID = UUID()
     var name: String = ""
     var account: String = ""
+    var membersData: Data?
+    /// "member|billing day" then "=" and the day they paid.
+    var memberPayments: [String] = []
     var price: Decimal = 0
     var currency: String = "IDR"
     var idrEstimate: Decimal?
@@ -75,6 +78,11 @@ import SubscriptionCore
         info.trackedFrom = createdAt
         info.checkedAt = checkedAt
         info.account = account
+        info.members = members
+        for entry in memberPayments {
+            let parts = entry.split(separator: "=").map(String.init)
+            if parts.count == 2 { info.memberPaid[parts[0]] = parts[1] }
+        }
         return info
     }
 
@@ -109,9 +117,21 @@ import SubscriptionCore
         return true
     }
 
+    var members: [Member] {
+        get { membersData.flatMap { try? JSONDecoder().decode([Member].self, from: $0) } ?? [] }
+        set { membersData = newValue.isEmpty ? nil : try? JSONEncoder().encode(newValue) }
+    }
+
+    func setMemberPaid(_ paid: Bool, member: UUID, day: String, on date: Date = Date()) {
+        let key = paymentKey(member, day)
+        memberPayments.removeAll { $0.hasPrefix(key + "=") }
+        if paid { memberPayments.append("\(key)=\(dayKey(date, calendar: appCalendar))") }
+    }
+
     func apply(_ info: SubscriptionInfo, method: PaymentMethodRecord?) {
         name = info.name
         account = info.account
+        members = info.members
         price = info.price
         currency = info.currency
         idrEstimate = info.idrEstimate

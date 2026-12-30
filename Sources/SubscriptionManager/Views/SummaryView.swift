@@ -5,6 +5,7 @@ import SubscriptionCore
 struct SummaryView: View {
     @Environment(AppState.self) private var state
     @Query private var records: [SubscriptionRecord]
+    @State private var sharing: SubscriptionRecord?
     @AppStorage("checkEveryDays") private var checkEvery = 90
 
     var body: some View {
@@ -71,6 +72,17 @@ struct SummaryView: View {
                     }
                 }
 
+                let owedToMe = debts(for: subs, today: state.today, calendar: appCalendar)
+                if !owedToMe.isEmpty {
+                    let sum = owedToMe.reduce(into: [String: Decimal]()) { $0[$1.amount.currency, default: 0] += $1.amount.amount }
+                    section(state.t("Patungan belum dibayar ke kamu", "Owed to you") + " · \(state.total(sum))") {
+                        ForEach(Array(owedToMe.enumerated()), id: \.element) { index, debt in
+                            if index > 0 { Divider() }
+                            DebtRow(debt: debt) { sharing = records.first { $0.id == debt.sub.id } }
+                        }
+                    }
+                }
+
                 let asking = dueForCheck(subs, today: state.today, everyDays: checkEvery, since: state.trackingSince,
                                          calendar: appCalendar)
                 if !asking.isEmpty {
@@ -132,6 +144,7 @@ struct SummaryView: View {
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
         }
+        .sheet(item: $sharing) { SharedSheet(record: $0) }
     }
 
     private func paymentRows(_ list: [Charge]) -> some View {

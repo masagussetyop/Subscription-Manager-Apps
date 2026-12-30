@@ -98,3 +98,22 @@ import SubscriptionCore
     let restored = try target.mainContext.fetch(FetchDescriptor<SubscriptionRecord>())
     #expect(restored.first?.checkedAt == record.checkedAt)
 }
+
+@MainActor @Test func peopleAndTheirPaymentsSurviveABackup() throws {
+    let source = try makeContainer(inMemory: true)
+    let record = SubscriptionRecord()
+    source.mainContext.insert(record)
+    let budi = Member(name: "Budi", amount: 50000, since: Date(timeIntervalSince1970: 1_800_000_000))
+    record.members = [budi]
+    record.setMemberPaid(true, member: budi.id, day: "2027-01-05", on: Date(timeIntervalSince1970: 1_800_000_000))
+    let data = try Backup.make(source.mainContext, trackingSince: Date())
+
+    let target = try makeContainer(inMemory: true)
+    try Backup.read(data).restore(into: target.mainContext)
+    let restored = try #require(try target.mainContext.fetch(FetchDescriptor<SubscriptionRecord>()).first)
+    #expect(restored.info.members == [budi])
+    #expect(restored.info.memberPaid.keys.first == paymentKey(budi.id, "2027-01-05"))
+
+    restored.setMemberPaid(false, member: budi.id, day: "2027-01-05")
+    #expect(restored.info.memberPaid.isEmpty)
+}

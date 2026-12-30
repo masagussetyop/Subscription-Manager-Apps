@@ -53,6 +53,10 @@ public struct SubscriptionInfo: Hashable, Sendable {
     public var checkedAt: Date?
     /// Which account this is when a service is paid for more than once, e.g. "Rumah".
     public var account = ""
+    /// People who split the bill with me; empty when it is mine alone.
+    public var members: [Member] = []
+    /// `paymentKey` to the day that person paid me.
+    public var memberPaid: [String: String] = [:]
 
     public init(id: UUID = UUID(), name: String, price: Decimal, currency: String = "IDR",
                 idrEstimate: Decimal? = nil, cycle: BillingCycle = .months(1), anchor: Date,

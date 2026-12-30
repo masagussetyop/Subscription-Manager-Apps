@@ -87,7 +87,7 @@ public func needsByMethod(_ charges: [Charge]) -> [MethodNeed] {
 public func yearlyTotals(_ subs: [SubscriptionInfo]) -> [String: Decimal] {
     var totals: [String: Decimal] = [:]
     for sub in subs where sub.status == .active || sub.status == .trial {
-        let money = effectiveMoney(sub)
+        let money = myShare(sub)
         let yearly: Decimal
         switch sub.cycle {
         case .weekly: yearly = money.amount * 52

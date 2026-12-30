@@ -138,6 +138,7 @@ struct SubscriptionForm: View {
                     TextField(state.t("Metode baru", "New method"), text: $newMethod, prompt: Text("BCA Debit"))
                 }
             }
+            SharingSection(draft: $draft)
             Section(state.t("Opsional", "Optional")) {
                 Picker(state.t("Kategori", "Category"), selection: categoryChoice) {
                     Text(automaticCategory).tag("")
