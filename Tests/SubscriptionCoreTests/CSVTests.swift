@@ -33,11 +33,13 @@ private func run(_ text: String, today: String = "2027-01-10") -> ImportResult {
     #expect(r.errors.map(\.line) == [2])
 }
 
-@Test func dayOfMonthOnly() {
+@Test func dayOfMonthKeepsThisMonthsBill() {
     let r = run("nama,harga,tanggal\nA,1000,15\nB,1000,31\n", today: "2027-02-10")
-    #expect(r.subscriptions.first?.anchor == day("2027-02-15"))
-    // February has no 31st: keep the 31 by anchoring in a month that does
-    #expect(r.subscriptions.last?.anchor == day("2027-03-31"))
+    let next = r.subscriptions.map { nextChargeDate(for: $0, onOrAfter: day("2027-02-10"), calendar: cal) }
+    #expect(next == [day("2027-02-15"), day("2027-02-28")])
+    #expect(r.subscriptions.last?.anchor == day("2027-01-31"))
+    let yearly = run("nama,harga,tanggal,siklus\nA,1000,15,tahunan\n", today: "2027-02-10")
+    #expect(yearly.subscriptions.first?.anchor == day("2027-02-15"))
 }
 
 @Test func badRowsReportedOthersKept() {
@@ -58,4 +60,41 @@ private func run(_ text: String, today: String = "2027-01-10") -> ImportResult {
     copy.id = original.id
     copy.method?.id = original.method!.id
     #expect(copy == original)
+}
+
+@Test func malformedGroupingIsNotGuessed() {
+    #expect(parseAmount("186000.000") == 186000)
+    #expect(parseAmount("0.125") == Decimal(string: "0.125"))
+    #expect(parseAmount("186.000.00") == nil)
+    #expect(parseAmount("1.2.3") == nil)
+    #expect(parseAmount("1,234.567") == Decimal(string: "1234.567"))
+    #expect(parseAmount("Rp. 186.000") == 186000)
+}
+
+@Test func unclosedQuoteDoesNotSwallowRows() {
+    for tail in ["B,1000,2,Jago\nC,1000,3,Jago\n", "B,1000,2,\"Jago\"\nC,1000,3,Jago\n"] {
+        let r = run("nama,harga,tanggal,metode\nA,1000,1,\"BCA\n" + tail)
+        #expect(r.subscriptions.map(\.name) == ["B", "C"])
+        #expect(r.errors.map(\.line) == [2])
+    }
+}
+
+@Test func blankLinesKeepLineNumbers() {
+    let r = run("nama,harga,tanggal\nA,1,1\n\n\nB,,1\n")
+    #expect(r.errors.map(\.line) == [5])
+}
+
+@Test func currencyFromPriceAndValidation() {
+    let r = run("nama,harga,tanggal\nA,$9.99,1\nB,USD 9.99,1\nC,54.99,1\n")
+    #expect(r.subscriptions.map(\.currency) == ["USD", "USD"])
+    #expect(r.errors.map(\.line) == [4])
+    let c = run("nama,harga,tanggal,mata_uang\nA,1000,1,Rupiah\nB,1000,1,Rp.\nC,1000,1,dolar\n")
+    #expect(c.subscriptions.map(\.currency) == ["IDR", "IDR"])
+    #expect(c.errors.map(\.line) == [4])
+}
+
+@Test func twoDigitWordYearAndHugeCycle() {
+    let r = run("nama,harga,tanggal,siklus\nA,1,5 Jan 27,\nB,1,1,9223372036854775807 bulan\n")
+    #expect(r.subscriptions.map(\.anchor) == [day("2027-01-05")])
+    #expect(r.errors.map(\.line) == [3])
 }

@@ -22,7 +22,10 @@ struct SubscriptionManagerApp: App {
         _state = State(initialValue: state)
         let context = container.mainContext
         for (center, name) in [(NotificationCenter.default, Notification.Name.NSCalendarDayChanged),
-                               (NSWorkspace.shared.notificationCenter, NSWorkspace.didWakeNotification)] {
+                               (NSWorkspace.shared.notificationCenter, NSWorkspace.didWakeNotification),
+                               // Picks up notification permission granted in System Settings.
+                               (NotificationCenter.default, NSApplication.didBecomeActiveNotification),
+                               (NotificationCenter.default, Notification.Name.NSSystemTimeZoneDidChange)] {
             center.addObserver(forName: name, object: nil, queue: .main) { _ in
                 MainActor.assumeIsolated {
                     state.today = Date()

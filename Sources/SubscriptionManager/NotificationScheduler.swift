@@ -22,7 +22,8 @@ import SubscriptionCore
         running = Task {
             await previous?.value
             guard await authorize(center) else { return }
-            center.removeAllPendingNotificationRequests()
+            let pending = await center.pendingNotificationRequests()
+            center.removePendingNotificationRequests(withIdentifiers: replaceableIDs(pending))
             for reminder in planReminders(subs, now: Date(), hour: hour, calendar: appCalendar) {
                 let parts = appCalendar.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.fireDate)
                 await add(reminder.id, reminder.title, reminder.body,
@@ -63,4 +64,10 @@ import SubscriptionCore
                                             willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         [.banner, .sound]
     }
+}
+
+/// Pending requests that have not fallen due yet. One due during sleep but not delivered stays queued.
+func replaceableIDs(_ pending: [UNNotificationRequest]) -> [String] {
+    // nextTriggerDate is nil once a one-off trigger has passed.
+    pending.filter { ($0.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate() != nil }.map(\.identifier)
 }

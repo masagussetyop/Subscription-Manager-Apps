@@ -19,9 +19,9 @@ struct SubscriptionDraft {
 
     init(_ info: SubscriptionInfo) {
         name = info.name
-        priceText = "\(info.price)".replacingOccurrences(of: ".", with: ",")
+        priceText = amountText(info.price).replacingOccurrences(of: ".", with: ",")
         currency = info.currency
-        estimateText = info.idrEstimate.map { "\($0)" } ?? ""
+        estimateText = info.idrEstimate.map { amountText($0).replacingOccurrences(of: ".", with: ",") } ?? ""
         cycle = info.cycle
         anchor = info.anchor
         category = info.category
@@ -33,7 +33,8 @@ struct SubscriptionDraft {
 
     func build() -> SubscriptionInfo? {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty, let price = parseAmount(priceText), price > 0 else { return nil }
+        guard !name.isEmpty, let price = parseAmount(priceText), price > 0,
+              currency != "IDR" || isWholeRupiah(price) else { return nil }
         var estimate: Decimal?
         if currency != "IDR", !estimateText.trimmingCharacters(in: .whitespaces).isEmpty {
             guard let value = parseAmount(estimateText) else { return nil }

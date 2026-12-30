@@ -9,7 +9,7 @@ struct MenuBarView: View {
 
     var body: some View {
         let subs = records.map(\.info)
-        let today = Date()
+        let today = state.today
         let needs = needsByMethod(upcomingCharges(subs, today: today, days: 7))
         let upcoming = upcomingCharges(subs, today: today, days: 400).prefix(5)
         VStack(alignment: .leading, spacing: 6) {
@@ -41,6 +41,7 @@ struct MenuBarView: View {
         }
         .padding(12)
         .frame(width: 320)
+        .onAppear { state.today = Date() }
     }
 
     private func row(_ title: String, _ value: String) -> some View {

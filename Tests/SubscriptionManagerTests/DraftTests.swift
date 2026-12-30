@@ -41,3 +41,18 @@ private var valid: SubscriptionDraft {
     d.estimateText = "abc"
     #expect(d.build() == nil)
 }
+
+@Test(arguments: ["12.345", "1234.567", "0.125", "9.99", "186000"])
+func resavingUnchangedKeepsAmounts(text: String) {
+    let amount = Decimal(string: text)!
+    let info = SubscriptionInfo(name: "x", price: amount, currency: "USD", idrEstimate: amount, anchor: Date())
+    let rebuilt = SubscriptionDraft(info).build()
+    #expect(rebuilt?.price == amount)
+    #expect(rebuilt?.idrEstimate == amount)
+}
+
+@Test func rupiahWithFractionRejected() {
+    var d = valid
+    d.priceText = "54.99"
+    #expect(d.build() == nil)
+}
