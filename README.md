@@ -1,0 +1,36 @@
+# Subscription Manager
+
+App menu bar macOS untuk mencatat langganan, mengingatkan sebelum ditagih, dan menunjukkan uang yang perlu disiapkan di tiap kartu.
+
+## Fitur
+
+- Pengingat H-7, H-3, dan H-1, digabung per kartu dan tanggal.
+- Kebutuhan per kartu untuk 7 hari ke depan di menu bar.
+- Total per bulan dan per tahun.
+- Impor dan ekspor CSV (misalnya dari Google Sheet). Contoh: `samples/contoh.csv`.
+- Data disimpan di Mac kamu (`~/Library/Application Support/SubscriptionManager`). Tanpa akun, server, atau telemetry. Nomor kartu tidak pernah diminta.
+
+## Build
+
+Butuh macOS 14 ke atas dan Xcode (Swift 6).
+
+```bash
+swift test
+```
+
+```bash
+./scripts/build-app.sh
+```
+
+```bash
+open build/SubscriptionManager.app
+```
+
+Pindahkan app ke folder Applications sebelum menyalakan "Buka saat login".
+
+## Batasan
+
+- Tidak ada notifikasi saat Mac mati, dan bisa terlewat saat Mac tidur.
+- Hanya 64 pengingat terdekat yang dijadwalkan; buka app sesekali agar jadwalnya diperbarui.
+- Tidak ada konversi kurs. Untuk mata uang asing, isi perkiraan Rupiah sendiri.
+- App belum dinotarisasi Apple, jadi salinan hasil unduhan akan diperingatkan Gatekeeper. Build dari source untuk menghindarinya.
