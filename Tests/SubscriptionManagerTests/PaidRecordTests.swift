@@ -40,3 +40,33 @@ import SubscriptionCore
     record.setPaid(false, on: day)
     #expect(method.balance == 100000)
 }
+
+@MainActor @Test func aTrialBecomesActiveTheDayAfterItEnds() throws {
+    let container = try makeContainer(inMemory: true)
+    let record = SubscriptionRecord()
+    container.mainContext.insert(record)
+    let end = appCalendar.date(from: DateComponents(year: 2027, month: 1, day: 5))!
+    record.apply(SubscriptionInfo(name: "Netflix", price: 1, anchor: end.addingTimeInterval(-86400 * 9),
+                                  status: .trial, trialEnd: end), method: nil)
+
+    #expect(!record.expireTrial(today: end.addingTimeInterval(3600)))
+    #expect(record.info.status == .trial)
+    #expect(record.expireTrial(today: appCalendar.date(byAdding: .day, value: 1, to: end)!))
+    #expect(record.info.status == .active)
+    // Billing carries on from the day the trial ended.
+    #expect(record.anchor == end)
+}
+
+@MainActor @Test func theNotificationButtonTicksEveryChargeItNamed() throws {
+    let container = try makeContainer(inMemory: true)
+    let record = SubscriptionRecord()
+    let other = SubscriptionRecord()
+    container.mainContext.insert(record)
+    container.mainContext.insert(other)
+
+    markPaid(["\(record.id.uuidString)|2027-01-05", "nonsense", "\(UUID().uuidString)|2027-01-05"],
+             in: [record, other], rates: nil)
+
+    #expect(record.paidDays == ["2027-01-05"])
+    #expect(other.paidDays.isEmpty)
+}

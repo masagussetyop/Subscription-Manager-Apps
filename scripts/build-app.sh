@@ -11,6 +11,8 @@ cp Resources/Info.plist "$app/Contents/"
 # SwiftPM records the deployment target as the SDK version, which makes macOS draw the old pre-26 look.
 bin="$app/Contents/MacOS/SubscriptionManager"
 vtool -set-build-version macos 14.0 "$(xcrun --show-sdk-version)" -replace -output "$bin" "$bin"
+mkdir -p "$app/Contents/Resources"
+cp Resources/AppIcon.icns "$app/Contents/Resources/"
 if [ -d Resources/Logos ]; then
     mkdir -p "$app/Contents/Resources"
     cp -R Resources/Logos "$app/Contents/Resources/"

@@ -84,6 +84,15 @@ import SubscriptionCore
         }
     }
 
+    /// The day after a trial ends it is an ordinary paid subscription. True when it changed.
+    func expireTrial(today: Date) -> Bool {
+        guard statusRaw == SubStatus.trial.rawValue, let end = trialEnd,
+              appCalendar.startOfDay(for: end) < appCalendar.startOfDay(for: today) else { return false }
+        statusRaw = SubStatus.active.rawValue
+        anchor = end
+        return true
+    }
+
     func apply(_ info: SubscriptionInfo, method: PaymentMethodRecord?) {
         name = info.name
         price = info.price
@@ -102,6 +111,18 @@ import SubscriptionCore
         trialEnd = info.trialEnd
         notes = info.notes
         cancelURL = info.cancelURL
+    }
+}
+
+/// Ticks the charges a notification named; anything unknown is ignored.
+func markPaid(_ references: [String], in records: [SubscriptionRecord], rates: ExchangeRates?) {
+    for reference in references {
+        let parts = reference.split(separator: "|").map(String.init)
+        guard parts.count == 2, let record = records.first(where: { $0.id.uuidString == parts[0] }) else { continue }
+        let day = parts[1].split(separator: "-").compactMap { Int($0) }
+        guard day.count == 3,
+              let date = appCalendar.date(from: DateComponents(year: day[0], month: day[1], day: day[2])) else { continue }
+        record.setPaid(true, on: date, rates: rates)
     }
 }
 

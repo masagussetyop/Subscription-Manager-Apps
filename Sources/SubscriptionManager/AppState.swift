@@ -103,9 +103,22 @@ enum AppSection: String, CaseIterable, Identifiable {
         reschedule(context)
     }
 
+    func markPaid(_ references: [String], _ context: ModelContext) {
+        do {
+            let records = try context.fetch(FetchDescriptor<SubscriptionRecord>())
+            SubscriptionManager.markPaid(references, in: records, rates: rates.rates)
+            save(context)
+        } catch {
+            errorMessage = t("Gagal membaca data", "Could not read data") + ": \(error.localizedDescription)"
+        }
+    }
+
     func reschedule(_ context: ModelContext) {
         do {
-            let subs = try context.fetch(FetchDescriptor<SubscriptionRecord>()).map(\.info)
+            let records = try context.fetch(FetchDescriptor<SubscriptionRecord>())
+            // Runs on launch, a new day and waking, which is when a trial can have run out.
+            if records.filter({ $0.expireTrial(today: Date()) }).isEmpty == false { try context.save() }
+            let subs = records.map(\.info)
             let hour = UserDefaults.standard.object(forKey: "reminderHour") as? Int ?? 9
             let start = appCalendar.startOfDay(for: Date())
             scheduler.reschedule(subs, arrears: owed(subs).filter { $0.date < start }, rates: rates.rates,

@@ -5,6 +5,8 @@ public struct Reminder: Hashable, Sendable {
     public var fireDate: Date
     public var title: String
     public var body: String
+    /// "subscription id|day" for each charge it covers, so it can be ticked from the notification.
+    public var charges: [String] = []
 }
 
 /// One reminder per payment method, charge date and offset; only the nearest `limit` are returned.
@@ -61,7 +63,8 @@ public func planReminders(_ subs: [SubscriptionInfo], now: Date, offsets: [Int] 
                         : language.pick("Tagihan H-\(offset)", "Due in \(offset) day\(offset == 1 ? "" : "s")")),
                 body: "\(method): " + (offset == 0
                     ? language.pick("bayar \(amount) hari ini", "pay \(amount) today")
-                    : language.pick("siapkan \(amount) sebelum \(due)", "set aside \(amount) before \(due)")) + " (\(names))" + warning))
+                    : language.pick("siapkan \(amount) sebelum \(due)", "set aside \(amount) before \(due)")) + " (\(names))" + warning,
+                charges: sorted.map { "\($0.sub.id.uuidString)|\(stamp)" }))
         }
     }
     return Array(reminders.sorted { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }.prefix(limit))

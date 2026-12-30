@@ -18,7 +18,10 @@ struct SubscriptionManagerApp: App {
             fatalError("Gagal membuka data: \(error)")
         }
         let state = AppState()
-        state.reschedule(container.mainContext)
+        let main = container.mainContext
+        // Set before launch ends, so a press that starts the app is not lost.
+        state.scheduler.onPaid = { [unowned state] in state.markPaid($0, main) }
+        state.reschedule(main)
         _state = State(initialValue: state)
         Task { await state.rates.refresh() }
         let context = container.mainContext

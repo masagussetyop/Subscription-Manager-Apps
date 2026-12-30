@@ -6,6 +6,8 @@ App menu bar macOS untuk mencatat langganan, mengingatkan sebelum ditagih, dan m
 
 - Pengingat H-7, H-3, H-1, dan di hari tagihan (bisa dipilih), digabung per kartu dan tanggal.
 - Isi saldo per metode bayar (opsional): app memperingatkan kalau tidak cukup untuk 30 hari ke depan, dan saldo berkurang saat tagihan dicentang.
+- Trial yang sudah lewat otomatis jadi aktif.
+- Tombol "Sudah dibayar" langsung di notifikasi.
 - Backup dan pulihkan semua data lewat satu file JSON.
 - Tagihan bulan sebelumnya yang belum dicentang tetap muncul sebagai "Terlewat".
 - Kebutuhan per kartu untuk 7 hari ke depan di menu bar.

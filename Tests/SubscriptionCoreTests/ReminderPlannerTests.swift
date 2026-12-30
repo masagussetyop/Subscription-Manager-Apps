@@ -51,3 +51,8 @@ private let three = [sub("Netflix", 186000), sub("Spotify", 54990), sub("iCloud"
     #expect(r.first?.body == "BCA Debit: bayar Rp340.000 hari ini (Netflix, Spotify, iCloud)")
     #expect(r.first?.fireDate == day("2027-01-05", hour: 9))
 }
+
+@Test func aReminderNamesTheChargesItIsAbout() {
+    let reminders = planReminders(three, now: day("2027-01-04", hour: 10), offsets: [0], calendar: cal)
+    #expect(reminders.first?.charges == three.map { "\($0.id.uuidString)|2027-01-05" })
+}
