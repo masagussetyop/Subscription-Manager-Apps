@@ -51,6 +51,18 @@ enum AppSection: String, CaseIterable, Identifiable {
         didSet { UserDefaults.standard.set(currency, forKey: "currency") }
     }
 
+    /// Monthly limit, kept with the currency it was typed in.
+    var budget: Money? = {
+        guard let text = UserDefaults.standard.string(forKey: "budget"),
+              let amount = Decimal(string: text, locale: Locale(identifier: "en_US_POSIX")) else { return nil }
+        return Money(amount: amount, currency: UserDefaults.standard.string(forKey: "budgetCurrency") ?? "IDR")
+    }() {
+        didSet {
+            UserDefaults.standard.set(budget.map { "\($0.amount)" }, forKey: "budget")
+            UserDefaults.standard.set(budget?.currency, forKey: "budgetCurrency")
+        }
+    }
+
     /// Unpaid charges count as missed only from the month this was first used.
     private(set) var trackingSince: Date = {
         if let saved = UserDefaults.standard.object(forKey: "trackingSince") as? Date { return saved }

@@ -49,6 +49,8 @@ public struct SubscriptionInfo: Hashable, Sendable {
     public var paidAmounts: [String: Money] = [:]
     /// When it was added here; nil for records older than overdue tracking.
     public var trackedFrom: Date?
+    /// When it was last confirmed as still in use.
+    public var checkedAt: Date?
 
     public init(id: UUID = UUID(), name: String, price: Decimal, currency: String = "IDR",
                 idrEstimate: Decimal? = nil, cycle: BillingCycle = .months(1), anchor: Date,

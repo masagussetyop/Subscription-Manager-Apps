@@ -10,6 +10,8 @@ struct SettingsView: View {
     @AppStorage("reminderHour") private var hour = 9
     @AppStorage("downloadLogos") private var downloadLogos = true
     @AppStorage("autoRates") private var autoRates = true
+    @AppStorage("checkEveryDays") private var checkEvery = 90
+    @State private var budgetText = ""
     @State private var offsets = Set(reminderOffsets())
     @State private var atLogin = SMAppService.mainApp.status == .enabled
     @State private var choosingFile = false
@@ -30,6 +32,26 @@ struct SettingsView: View {
                     Text("English").tag(Language.en)
                 }
                 Toggle(state.t("Buka saat login", "Open at login"), isOn: Binding(get: { atLogin }, set: setLogin))
+            }
+
+            Section(state.t("Hemat", "Savings")) {
+                LabeledContent {
+                    TextField(state.t("Anggaran", "Budget"), text: $budgetText, prompt: Text(state.t("opsional", "optional")))
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 130)
+                        .onChange(of: budgetText) { _, new in setBudget(new) }
+                } label: {
+                    Text(state.t("Anggaran per bulan", "Monthly budget") + " (\(budgetCurrency))")
+                    Text(state.t("Peringatan di Ringkasan kalau terlewati.", "Summary warns when you go over."))
+                }
+                Picker(selection: $checkEvery) {
+                    Text(state.t("Tidak pernah", "Never")).tag(0)
+                    ForEach([30, 60, 90, 180], id: \.self) { Text(state.t("\($0) hari", "\($0) days")).tag($0) }
+                } label: {
+                    Text(state.t("Tanya \"masih dipakai?\"", "Ask \"still using it?\""))
+                    Text(state.t("Muncul di Ringkasan setelah selang waktu ini.", "Shows in Summary after this long."))
+                }
             }
 
             Section(state.t("Pengingat", "Reminders")) {
@@ -121,6 +143,9 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear {
+            budgetText = state.budget.map { priceInput($0.amount, currency: $0.currency) } ?? ""
+        }
         .frame(maxWidth: 720)
         .frame(maxWidth: .infinity)
         .onChange(of: hour) { state.reschedule(context) }
@@ -214,6 +239,19 @@ struct SettingsView: View {
             context.rollback()
             state.errorMessage = state.t("Gagal memulihkan", "Could not restore") + ": \(error.localizedDescription)"
         }
+    }
+
+    private var budgetCurrency: String { state.budget?.currency ?? state.currency }
+
+    private func setBudget(_ text: String) {
+        let currency = budgetCurrency
+        let formatted = formatPriceInput(text, currency: currency)
+        if formatted != text { budgetText = formatted; return }
+        let neutral = currency == "IDR" || currency == "EUR"
+            ? formatted.replacingOccurrences(of: ".", with: "").replacingOccurrences(of: ",", with: ".")
+            : formatted.replacingOccurrences(of: ",", with: "")
+        let amount = Decimal(string: neutral, locale: Locale(identifier: "en_US_POSIX"))
+        state.budget = amount.flatMap { $0 > 0 ? Money(amount: $0, currency: currency) : nil }
     }
 
     private func setLogin(_ enabled: Bool) {

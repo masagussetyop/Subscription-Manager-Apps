@@ -9,6 +9,7 @@ App menu bar macOS untuk mencatat langganan, mengingatkan sebelum ditagih, dan m
 - Trial yang sudah lewat otomatis jadi aktif.
 - Tombol "Sudah dibayar" langsung di notifikasi.
 - Riwayat pembayaran per bulan, grafik 6 bulan, dan biaya per kategori.
+- Kategori otomatis dari nama layanan, anggaran bulanan, dan pertanyaan berkala "masih dipakai?".
 - Backup dan pulihkan semua data lewat satu file JSON.
 - Tagihan bulan sebelumnya yang belum dicentang tetap muncul sebagai "Terlewat".
 - Kebutuhan per kartu untuk 7 hari ke depan di menu bar.

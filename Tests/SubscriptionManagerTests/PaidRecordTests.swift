@@ -84,3 +84,17 @@ import SubscriptionCore
     record.setPaid(false, on: day)
     #expect(record.info.paidAmounts.isEmpty)
 }
+
+@MainActor @Test func backupKeepsWhenASubscriptionWasLastChecked() throws {
+    let source = try makeContainer(inMemory: true)
+    let record = SubscriptionRecord()
+    source.mainContext.insert(record)
+    record.name = "Netflix"
+    record.checkedAt = Date(timeIntervalSince1970: 1_800_000_000)
+    let data = try Backup.make(source.mainContext, trackingSince: Date())
+
+    let target = try makeContainer(inMemory: true)
+    try Backup.read(data).restore(into: target.mainContext)
+    let restored = try target.mainContext.fetch(FetchDescriptor<SubscriptionRecord>())
+    #expect(restored.first?.checkedAt == record.checkedAt)
+}

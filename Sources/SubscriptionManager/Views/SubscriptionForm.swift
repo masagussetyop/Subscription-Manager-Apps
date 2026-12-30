@@ -12,6 +12,7 @@ struct SubscriptionForm: View {
     @State private var draft: SubscriptionDraft
     @State private var methodID: UUID?
     @State private var newMethod = ""
+    @State private var typingCategory = false
     @State private var service: String
 
     private static let other = "*other"
@@ -132,12 +133,37 @@ struct SubscriptionForm: View {
                 }
             }
             Section(state.t("Opsional", "Optional")) {
-                TextField(state.t("Kategori", "Category"), text: $draft.category, prompt: Text(state.t("Hiburan", "Entertainment")))
+                Picker(state.t("Kategori", "Category"), selection: categoryChoice) {
+                    Text(automaticCategory).tag("")
+                    ForEach(categoryKeys, id: \.self) { Text(categoryLabel($0, state.language)).tag($0) }
+                    Text(state.t("Tulis sendiri…", "Type your own…")).tag(ownCategory)
+                }
+                if categoryChoice.wrappedValue == ownCategory {
+                    TextField(state.t("Nama kategori", "Category name"), text: $draft.category)
+                }
                 TextField(state.t("Link untuk berhenti", "Cancellation link"), text: $draft.cancelURL, prompt: Text("https://"))
                 TextField(state.t("Catatan", "Notes"), text: $draft.notes, axis: .vertical)
             }
         }
         .formStyle(.grouped)
+    }
+
+    private var ownCategory: String { "own" }
+
+    private var categoryChoice: Binding<String> {
+        Binding(get: {
+            let key = categoryKey(draft.category)
+            if typingCategory { return ownCategory }
+            return key.isEmpty || categoryKeys.contains(key) ? key : ownCategory
+        }, set: { choice in
+            typingCategory = choice == ownCategory
+            draft.category = choice == ownCategory ? "" : choice
+        })
+    }
+
+    private var automaticCategory: String {
+        let guess = effectiveCategory(SubscriptionInfo(name: draft.name, price: 0, anchor: draft.anchor))
+        return state.t("Otomatis", "Automatic") + (guess.isEmpty ? "" : " (\(categoryLabel(guess, state.language)))")
     }
 
     private var currencies: [String] {

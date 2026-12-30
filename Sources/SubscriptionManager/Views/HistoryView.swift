@@ -65,7 +65,7 @@ struct HistoryView: View {
         } else {
             ForEach(costs, id: \.self) { cost in
                 HStack(spacing: 12) {
-                    Text(cost.name.isEmpty ? state.t("Tanpa kategori", "No category") : cost.name)
+                    Text(cost.name.isEmpty ? state.t("Tanpa kategori", "No category") : categoryLabel(cost.name, state.language))
                         .lineLimit(1)
                         .frame(width: 140, alignment: .leading)
                     GeometryReader { space in

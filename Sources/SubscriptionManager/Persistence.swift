@@ -55,6 +55,7 @@ import SubscriptionCore
     /// "day=amount currency" as billed when ticked.
     var paidAmounts: [String] = []
     var createdAt: Date?
+    var checkedAt: Date?
 
     init() { createdAt = Date() }
 
@@ -71,6 +72,7 @@ import SubscriptionCore
             info.paidAmounts[parts[0]] = Money(amount: amount, currency: parts[2])
         }
         info.trackedFrom = createdAt
+        info.checkedAt = checkedAt
         return info
     }
 

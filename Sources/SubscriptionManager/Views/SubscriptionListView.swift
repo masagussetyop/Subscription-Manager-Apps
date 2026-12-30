@@ -92,7 +92,7 @@ struct SubscriptionListView: View {
                             .background(.quaternary, in: Capsule())
                     }
                 }
-                Text([info.method?.name ?? state.t("Tanpa metode", "No method"), info.cycle.label(state.language), info.category]
+                Text([info.method?.name ?? state.t("Tanpa metode", "No method"), info.cycle.label(state.language), categoryLabel(effectiveCategory(info), state.language)]
                     .filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.subheadline).foregroundStyle(.secondary)
             }

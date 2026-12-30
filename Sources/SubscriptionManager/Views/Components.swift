@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 import SubscriptionCore
 
@@ -95,6 +96,53 @@ struct ShortfallRow: View {
             Text(state.t("Kurang", "Short") + " " + formatMoney(short.missing))
                 .monospacedDigit().foregroundStyle(.red)
         }
+    }
+}
+
+/// "Masih dipakai?" for one subscription, with what stopping it would save.
+struct CheckRow: View {
+    let record: SubscriptionRecord
+    @Environment(AppState.self) private var state
+    @Environment(\.modelContext) private var context
+    @State private var stopping = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Monogram(name: record.name)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(record.name)
+                Text(state.t("Hemat", "Save") + " " + state.total(yearlyTotals([record.info])) + state.t(" per tahun kalau berhenti", " a year by stopping"))
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button(state.t("Masih dipakai", "Still using")) {
+                record.checkedAt = Date()
+                state.save(context)
+            }
+            Button(state.t("Berhenti…", "Stop…")) { stopping = true }
+        }
+        .confirmationDialog(state.t("Tandai \(record.name) sudah berhenti?", "Mark \(record.name) as stopped?"), isPresented: $stopping) {
+            if let link {
+                Button(state.t("Tandai dan buka link berhenti", "Mark and open cancellation page")) {
+                    stop()
+                    NSWorkspace.shared.open(link)
+                }
+            }
+            Button(state.t("Tandai berhenti", "Mark as stopped")) { stop() }
+        } message: {
+            Text(state.t("Ini hanya menandai di app. Hentikan juga langganannya di layanan tersebut.",
+                         "This only marks it here. Cancel it with the service as well."))
+        }
+    }
+
+    private var link: URL? {
+        guard let url = URL(string: record.cancelURL), ["http", "https"].contains(url.scheme) else { return nil }
+        return url
+    }
+
+    private func stop() {
+        record.statusRaw = SubStatus.cancelled.rawValue
+        state.save(context)
     }
 }
 

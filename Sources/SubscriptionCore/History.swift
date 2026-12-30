@@ -32,16 +32,15 @@ public struct CategoryCost: Hashable, Sendable {
     public var amount: Decimal
 }
 
-/// What each category costs per month, largest first. Names differing only in case or spaces are one category.
+/// What each category costs per month, largest first. Names are keys from `effectiveCategory`, empty when unknown.
 public func categoryCosts(_ subs: [SubscriptionInfo], in currency: String, rates: ExchangeRates?) -> [CategoryCost] {
-    let groups = Dictionary(grouping: subs) { $0.category.trimmingCharacters(in: .whitespaces).lowercased() }
+    let groups = Dictionary(grouping: subs) { effectiveCategory($0).lowercased() }
     return groups.compactMap { _, members in
         let amount = monthlyTotals(members).reduce(Decimal()) {
             $0 + (convert(Money(amount: $1.value, currency: $1.key), to: currency, rates: rates)?.amount ?? 0)
         }
         guard amount > 0 else { return nil }
-        let name = members.map { $0.category.trimmingCharacters(in: .whitespaces) }.sorted().first ?? ""
-        return CategoryCost(name: name, amount: amount)
+        return CategoryCost(name: members.map { effectiveCategory($0) }.sorted().first ?? "", amount: amount)
     }
     .sorted { ($1.amount, $0.name) < ($0.amount, $1.name) }
 }

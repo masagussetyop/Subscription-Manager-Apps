@@ -30,10 +30,10 @@ private func sub(_ name: String, _ price: Decimal, _ currency: String = "IDR", c
 }
 
 @Test func categoryCostIsPerMonthAndLargestFirst() {
-    let subs = [sub("Netflix", 100000, category: "Hiburan"), sub("Spotify", 50000, category: " hiburan "),
+    let subs = [sub("Netflix", 100000, category: "Hiburan"), sub("Bioskop", 50000, category: " hiburan "),
                 sub("Claude", 20, "USD"), sub("Lama", 999999, category: "Hiburan", status: .cancelled)]
     let costs = categoryCosts(subs, in: "IDR", rates: rates)
 
-    #expect(costs.map(\.name) == ["", "Hiburan"])
+    #expect(costs.map(\.name) == ["ai", "entertainment"])
     #expect(costs.map(\.amount) == [320000, 150000])
 }

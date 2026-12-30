@@ -5,6 +5,7 @@ import SubscriptionCore
 struct SummaryView: View {
     @Environment(AppState.self) private var state
     @Query private var records: [SubscriptionRecord]
+    @AppStorage("checkEveryDays") private var checkEvery = 90
 
     var body: some View {
         let subs = records.map(\.info)
@@ -29,6 +30,14 @@ struct SummaryView: View {
                     Text(note).font(.caption).foregroundStyle(.secondary).padding(.top, -16)
                 }
 
+                if let over = overBudget(subs, budget: state.budget, rates: state.rates.rates), let budget = state.budget {
+                    Card {
+                        Label(state.t("Biaya per bulan lewat \(formatMoney(over)) dari anggaran \(formatMoney(budget)).",
+                                      "Monthly cost is \(formatMoney(over)) over your \(formatMoney(budget)) budget."),
+                              systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.red)
+                    }
+                }
                 let short = shortfalls(state.owed(subs), rates: state.rates.rates)
                 if !short.isEmpty {
                     section(state.t("Saldo kurang", "Low balance")) {
@@ -58,6 +67,19 @@ struct SummaryView: View {
                     if !done.isEmpty {
                         section(state.t("Sudah dibayar", "Paid") + " · \(done.count)/\(thisMonth.count)") {
                             paymentRows(done)
+                        }
+                    }
+                }
+
+                let asking = dueForCheck(subs, today: state.today, everyDays: checkEvery, since: state.trackingSince,
+                                         calendar: appCalendar)
+                if !asking.isEmpty {
+                    section(state.t("Masih dipakai?", "Still using these?") + " · \(asking.count)") {
+                        ForEach(Array(asking.enumerated()), id: \.element.id) { index, sub in
+                            if let record = records.first(where: { $0.id == sub.id }) {
+                                if index > 0 { Divider() }
+                                CheckRow(record: record)
+                            }
                         }
                     }
                 }
