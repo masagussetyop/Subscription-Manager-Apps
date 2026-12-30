@@ -10,6 +10,7 @@ App menu bar macOS untuk mencatat langganan, mengingatkan sebelum ditagih, dan m
 - Impor dan ekspor CSV (misalnya dari Google Sheet). Contoh: `samples/contoh.csv`.
 - Bahasa Indonesia atau English (Pengaturan > Bahasa).
 - Data disimpan di Mac kamu (`~/Library/Application Support/SubscriptionManager`). Tanpa akun, server, atau telemetry. Nomor kartu tidak pernah diminta.
+- Pilihan layanan umum, atau ketik sendiri. Logo diambil sekali dari App Store: hanya nama layanan yang dikirim ke Apple, dan bisa dimatikan di Pengaturan.
 
 ## Build
 

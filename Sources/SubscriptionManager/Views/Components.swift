@@ -13,20 +13,35 @@ func relativeDue(_ date: Date, today: Date, _ language: Language) -> String {
     }
 }
 
-/// Initial on a coloured tile; the colour stays the same for the same name.
+/// The service's logo, or its initial on a coloured tile while there is none.
 struct Monogram: View {
     let name: String
     var size: CGFloat = 32
+    @Environment(AppState.self) private var state
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
+        Group {
+            if let logo = state.logos.image(for: name) {
+                Image(nsImage: logo).resizable().scaledToFill()
+            } else {
+                initial
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(shape)
+        .accessibilityHidden(true)
+        .task(id: name) { await state.logos.load(name) }
+    }
+
+    private var initial: some View {
         let palette: [Color] = [.blue, .indigo, .purple, .pink, .red, .orange, .green, .teal]
         let index = name.lowercased().unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 9973 }
-        Text(name.prefix(1).uppercased())
+        return Text(name.prefix(1).uppercased())
             .font(.system(size: size * 0.45, weight: .semibold, design: .rounded))
             .foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(palette[index % palette.count].gradient, in: RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
-            .accessibilityHidden(true)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(palette[index % palette.count].gradient)
     }
 }
 

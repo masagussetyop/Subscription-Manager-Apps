@@ -38,6 +38,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         didSet { UserDefaults.standard.set(language.rawValue, forKey: "language") }
     }
     let scheduler = NotificationScheduler()
+    let logos = LogoStore()
 
     func t(_ indonesian: String, _ english: String) -> String { language.pick(indonesian, english) }
 

@@ -8,6 +8,7 @@ struct SettingsView: View {
     @Environment(AppState.self) private var state
     @Environment(\.modelContext) private var context
     @AppStorage("reminderHour") private var hour = 9
+    @AppStorage("downloadLogos") private var downloadLogos = true
     @State private var atLogin = SMAppService.mainApp.status == .enabled
     @State private var choosingFile = false
     @State private var imported: CSVFile?
@@ -37,6 +38,8 @@ struct SettingsView: View {
                 Button(state.t("Ekspor CSV…", "Export CSV…"), action: export)
             }
             Section(state.t("Umum", "General")) {
+                Toggle(state.t("Unduh logo dari App Store (nama layanan dikirim ke Apple)",
+                               "Download logos from the App Store (sends the service name to Apple)"), isOn: $downloadLogos)
                 Toggle(state.t("Buka saat login", "Open at login"), isOn: Binding(get: { atLogin }, set: setLogin))
             }
         }

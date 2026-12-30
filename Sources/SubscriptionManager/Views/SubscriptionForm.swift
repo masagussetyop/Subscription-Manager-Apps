@@ -12,17 +12,31 @@ struct SubscriptionForm: View {
     @State private var draft: SubscriptionDraft
     @State private var methodID: UUID?
     @State private var newMethod = ""
+    @State private var service: String
+
+    private static let other = "*other"
 
     init(record: SubscriptionRecord?) {
         self.record = record
         _draft = State(initialValue: record.map { SubscriptionDraft($0.info) } ?? SubscriptionDraft())
         _methodID = State(initialValue: record?.method?.id)
+        let name = record?.name ?? ""
+        _service = State(initialValue: name.isEmpty ? "" : serviceNames.contains(name) ? name : Self.other)
     }
 
     var body: some View {
         Form {
             Section(record == nil ? state.t("Langganan baru", "New subscription") : state.t("Ubah langganan", "Edit subscription")) {
-                TextField(state.t("Nama", "Name"), text: $draft.name)
+                Picker(state.t("Layanan", "Service"), selection: $service) {
+                    Text(state.t("Pilih…", "Choose…")).tag("")
+                    ForEach(serviceNames, id: \.self) { Text($0).tag($0) }
+                    Divider()
+                    Text(state.t("Lainnya…", "Other…")).tag(Self.other)
+                }
+                .onChange(of: service) { draft.name = service == Self.other ? "" : service }
+                if service == Self.other {
+                    TextField(state.t("Nama", "Name"), text: $draft.name)
+                }
                 TextField(state.t("Harga", "Price"), text: $draft.priceText)
                 Picker(state.t("Mata uang", "Currency"), selection: $draft.currency) {
                     ForEach(currencies, id: \.self) { Text($0) }
