@@ -1,0 +1,125 @@
+import AppKit
+import EventKit
+import SubscriptionCore
+
+/// Where the events go: an existing calendar, or a new one inside an account.
+struct CalendarDestination: Identifiable, Hashable {
+    let id: String
+    let account: String
+    let name: String
+}
+
+/// One-way copy of the charges into a calendar. Accounts themselves live in System Settings.
+@MainActor @Observable final class CalendarSync {
+    private let store = EKEventStore()
+    private(set) var destinations: [CalendarDestination] = []
+    private(set) var problem: String?
+
+    var enabled = UserDefaults.standard.bool(forKey: "calendarSync") {
+        didSet { UserDefaults.standard.set(enabled, forKey: "calendarSync") }
+    }
+    /// "calendar:<id>" or "new:<account id>".
+    var destination = UserDefaults.standard.string(forKey: "calendarDestination") ?? "" {
+        didSet { UserDefaults.standard.set(destination, forKey: "calendarDestination") }
+    }
+
+    var allowed: Bool { EKEventStore.authorizationStatus(for: .event) == .fullAccess }
+
+    func requestAccess(language: Language) async -> Bool {
+        let granted = (try? await store.requestFullAccessToEvents()) ?? false
+        problem = granted ? nil : language.pick("Izinkan akses di System Settings > Privacy & Security > Calendars.",
+                                                "Allow access in System Settings > Privacy & Security > Calendars.")
+        if granted { reload(language: language) }
+        return granted
+    }
+
+    func openAccounts() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    /// Call again after an account was added.
+    func reload(language: Language) {
+        guard allowed else { return }
+        store.refreshSourcesIfNecessary()
+        let existing = store.calendars(for: .event).filter(\.allowsContentModifications).map {
+            CalendarDestination(id: "calendar:" + $0.calendarIdentifier, account: $0.source.title, name: $0.title)
+        }
+        // Some accounts, Google among them, refuse new calendars; saving then reports it.
+        let fresh = store.sources.filter { [.local, .calDAV, .exchange].contains($0.sourceType) }.map {
+            CalendarDestination(id: "new:" + $0.sourceIdentifier, account: $0.title,
+                                name: language.pick("Buat kalender \"Langganan\"", "Create a \"Subscriptions\" calendar"))
+        }
+        destinations = (fresh + existing).sorted {
+            ($0.account.lowercased(), $0.id.hasPrefix("new:") ? 0 : 1, $0.name) < ($1.account.lowercased(), $1.id.hasPrefix("new:") ? 0 : 1, $1.name)
+        }
+    }
+
+    /// Replaces this app's events from the start of the month on. Older ones stay as a record.
+    func sync(_ events: [CalendarEvent], language: Language) {
+        guard enabled, allowed, !destination.isEmpty else { return }
+        do {
+            guard let target = try target(language: language) else {
+                problem = language.pick("Kalender tujuan tidak ditemukan. Pilih lagi.", "That calendar is gone. Choose again.")
+                return
+            }
+            let signature = target.calendarIdentifier + events.map { "\($0.date.timeIntervalSince1970)\($0.title)" }.joined()
+            let wanted = events.count
+            guard signature != UserDefaults.standard.string(forKey: "calendarSignature")
+                    || ownEvents(in: target).count != wanted else { return }
+            for event in ownEvents(in: target) { try store.remove(event, span: .thisEvent, commit: false) }
+            for item in events {
+                let event = EKEvent(eventStore: store)
+                event.calendar = target
+                event.title = item.title
+                event.notes = item.notes
+                event.startDate = item.date
+                event.endDate = item.date
+                event.isAllDay = true
+                try store.save(event, span: .thisEvent, commit: false)
+            }
+            try store.commit()
+            UserDefaults.standard.set(signature, forKey: "calendarSignature")
+            problem = nil
+        } catch {
+            store.reset()
+            problem = error.localizedDescription
+        }
+    }
+
+    /// Takes this app's events out of a calendar that is no longer the destination.
+    func clear(_ previous: String) {
+        guard allowed, previous.hasPrefix("calendar:"),
+              let calendar = store.calendar(withIdentifier: String(previous.dropFirst(9))) else { return }
+        do {
+            for event in ownEvents(in: calendar) { try store.remove(event, span: .thisEvent, commit: false) }
+            try store.commit()
+        } catch {
+            store.reset()
+            problem = error.localizedDescription
+        }
+    }
+
+    private func target(language: Language) throws -> EKCalendar? {
+        if destination.hasPrefix("calendar:") {
+            return store.calendar(withIdentifier: String(destination.dropFirst(9)))
+        }
+        guard let source = store.source(withIdentifier: String(destination.dropFirst(4))) else { return nil }
+        let calendar = EKCalendar(for: .event, eventStore: store)
+        calendar.title = language.pick("Langganan", "Subscriptions")
+        calendar.source = source
+        try store.saveCalendar(calendar, commit: true)
+        // From now on write into the calendar just made.
+        destination = "calendar:" + calendar.calendarIdentifier
+        reload(language: language)
+        return calendar
+    }
+
+    private func ownEvents(in calendar: EKCalendar) -> [EKEvent] {
+        let month = appCalendar.dateInterval(of: .month, for: Date())?.start ?? Date()
+        let end = appCalendar.date(byAdding: .month, value: 14, to: month) ?? month
+        return store.events(matching: store.predicateForEvents(withStart: month, end: end, calendars: [calendar]))
+            .filter { $0.notes?.contains(calendarEventMark) == true && $0.startDate >= month }
+    }
+}

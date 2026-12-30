@@ -34,6 +34,8 @@ struct SettingsView: View {
                 Toggle(state.t("Buka saat login", "Open at login"), isOn: Binding(get: { atLogin }, set: setLogin))
             }
 
+            calendarSection
+
             Section(state.t("Hemat", "Savings")) {
                 LabeledContent {
                     TextField(state.t("Anggaran", "Budget"), text: $budgetText, prompt: Text(state.t("opsional", "optional")))
@@ -240,6 +242,55 @@ struct SettingsView: View {
             context.rollback()
             state.errorMessage = state.t("Gagal memulihkan", "Could not restore") + ": \(error.localizedDescription)"
         }
+    }
+
+    private var calendarSection: some View {
+        let sync = state.calendarSync
+        return Section(state.t("Kalender", "Calendar")) {
+            Toggle(isOn: Binding(get: { sync.enabled }, set: setCalendarSync)) {
+                Text(state.t("Sinkronkan tagihan ke kalender", "Copy charges to a calendar"))
+                Text(state.t("Satu arah. Nama layanan dan harga tersimpan di akun kalender itu.",
+                             "One way. Service names and prices are stored in that calendar account."))
+            }
+            if sync.enabled {
+                Picker(state.t("Kalender tujuan", "Destination"), selection: Binding(get: { sync.destination }, set: choose)) {
+                    Text(state.t("Pilih…", "Choose…")).tag("")
+                    ForEach(sync.destinations) { Text("\($0.account): \($0.name)").tag($0.id) }
+                }
+                LabeledContent {
+                    Button(state.t("Tambah akun…", "Add account…")) { sync.openAccounts() }
+                } label: {
+                    Text(state.t("Google, iCloud, atau Outlook", "Google, iCloud or Outlook"))
+                    Text(state.t("Ditambahkan di System Settings, lalu nyalakan Calendars.",
+                                 "Added in System Settings, with Calendars turned on."))
+                }
+            }
+            if let problem = sync.problem {
+                Text(problem).font(.callout).foregroundStyle(.red)
+            }
+        }
+        .onAppear { sync.reload(language: state.language) }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            sync.reload(language: state.language)
+        }
+    }
+
+    private func setCalendarSync(_ on: Bool) {
+        let sync = state.calendarSync
+        sync.enabled = on
+        guard on else { return }
+        Task {
+            if await sync.requestAccess(language: state.language) { state.reschedule(context) } else { sync.enabled = false }
+        }
+    }
+
+    private func choose(_ destination: String) {
+        let sync = state.calendarSync
+        let previous = sync.destination
+        guard destination != previous else { return }
+        sync.clear(previous)
+        sync.destination = destination
+        state.reschedule(context)
     }
 
     private var budgetCurrency: String { state.budget?.currency ?? state.currency }

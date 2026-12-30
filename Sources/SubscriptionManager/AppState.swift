@@ -47,6 +47,7 @@ enum AppSection: String, CaseIterable, Identifiable {
     let scheduler = NotificationScheduler()
     let logos = LogoStore()
     let rates = RateStore()
+    let calendarSync = CalendarSync()
     /// Totals are shown in this currency, and new subscriptions start with it.
     var currency = UserDefaults.standard.string(forKey: "currency") ?? "IDR" {
         didSet { UserDefaults.standard.set(currency, forKey: "currency") }
@@ -146,6 +147,7 @@ enum AppSection: String, CaseIterable, Identifiable {
             let hour = UserDefaults.standard.object(forKey: "reminderHour") as? Int ?? 9
             let start = appCalendar.startOfDay(for: Date())
             writeWidgetSnapshot(subs)
+            calendarSync.sync(calendarEvents(subs, today: Date(), language: language, calendar: appCalendar), language: language)
             scheduler.reschedule(subs, arrears: owed(subs).filter { $0.date < start }, rates: rates.rates,
                                  offsets: reminderOffsets(), hour: hour, language: language)
         } catch {
