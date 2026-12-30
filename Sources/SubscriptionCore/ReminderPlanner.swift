@@ -9,7 +9,8 @@ public struct Reminder: Hashable, Sendable {
 
 /// One reminder per payment method, charge date and offset; only the nearest `limit` are returned.
 public func planReminders(_ subs: [SubscriptionInfo], now: Date, offsets: [Int] = [7, 3, 1],
-                          hour: Int = 9, limit: Int = 64, calendar: Calendar) -> [Reminder] {
+                          hour: Int = 9, limit: Int = 64,
+                          language: Language = .id, calendar: Calendar) -> [Reminder] {
     guard let horizon = calendar.date(byAdding: .day, value: 400, to: now) else { return [] }
     let order = Dictionary(subs.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a })
 
@@ -20,10 +21,10 @@ public func planReminders(_ subs: [SubscriptionInfo], now: Date, offsets: [Int] 
     }
 
     let dayFormat = DateFormatter()
-    dayFormat.locale = Locale(identifier: "id_ID")
+    dayFormat.locale = language.locale
     dayFormat.calendar = calendar
     dayFormat.timeZone = calendar.timeZone
-    dayFormat.dateFormat = "d MMM"
+    dayFormat.dateFormat = language.pick("d MMM", "MMM d")
 
     var reminders: [Reminder] = []
     for (key, group) in groups {
@@ -33,9 +34,10 @@ public func planReminders(_ subs: [SubscriptionInfo], now: Date, offsets: [Int] 
         let endsTrial = sorted.contains {
             $0.sub.status == .trial && $0.sub.trialEnd.map { calendar.isDate($0, inSameDayAs: key.date) } == true
         }
-        let method = sorted[0].sub.method?.name ?? "Tanpa metode"
+        let method = sorted[0].sub.method?.name ?? language.pick("Tanpa metode", "No method")
         let names = sorted.map(\.sub.name).joined(separator: ", ")
-        let body = "\(method): siapkan \(formatTotals(totals)) sebelum \(dayFormat.string(from: key.date)) (\(names))"
+        let amount = formatTotals(totals), due = dayFormat.string(from: key.date)
+        let body = "\(method): " + language.pick("siapkan \(amount) sebelum \(due)", "set aside \(amount) before \(due)") + " (\(names))"
         let parts = calendar.dateComponents([.year, .month, .day], from: key.date)
         let stamp = String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
 
@@ -46,7 +48,9 @@ public func planReminders(_ subs: [SubscriptionInfo], now: Date, offsets: [Int] 
             reminders.append(Reminder(
                 id: "\(key.method?.uuidString ?? "none")|\(stamp)|\(offset)",
                 fireDate: fire,
-                title: "\(endsTrial ? "Trial berakhir" : "Tagihan") H-\(offset)",
+                title: endsTrial
+                    ? language.pick("Trial berakhir H-\(offset)", "Trial ends in \(offset) day\(offset == 1 ? "" : "s")")
+                    : language.pick("Tagihan H-\(offset)", "Due in \(offset) day\(offset == 1 ? "" : "s")"),
                 body: body))
         }
     }

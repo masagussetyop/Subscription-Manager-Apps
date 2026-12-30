@@ -21,42 +21,42 @@ struct SubscriptionForm: View {
 
     var body: some View {
         Form {
-            TextField("Nama", text: $draft.name)
-            TextField("Harga", text: $draft.priceText)
-            Picker("Mata uang", selection: $draft.currency) {
+            TextField(state.t("Nama", "Name"), text: $draft.name)
+            TextField(state.t("Harga", "Price"), text: $draft.priceText)
+            Picker(state.t("Mata uang", "Currency"), selection: $draft.currency) {
                 ForEach(currencies, id: \.self) { Text($0) }
             }
             if draft.currency != "IDR" {
-                TextField("Perkiraan dalam Rp (opsional)", text: $draft.estimateText)
+                TextField(state.t("Perkiraan dalam Rp (opsional)", "Estimate in Rp (optional)"), text: $draft.estimateText)
             }
-            Picker("Siklus", selection: $draft.cycle) {
-                ForEach(cycles, id: \.self) { Text($0.label).tag($0) }
+            Picker(state.t("Siklus", "Cycle"), selection: $draft.cycle) {
+                ForEach(cycles, id: \.self) { Text($0.label(state.language)).tag($0) }
             }
-            Picker("Status", selection: $draft.status) {
-                ForEach(SubStatus.allCases, id: \.self) { Text($0.label) }
+            Picker(state.t("Status", "Status"), selection: $draft.status) {
+                ForEach(SubStatus.allCases, id: \.self) { Text($0.label(state.language)) }
             }
             if draft.status == .trial {
-                DatePicker("Trial berakhir", selection: $draft.trialEnd, displayedComponents: .date)
+                DatePicker(state.t("Trial berakhir", "Trial ends"), selection: $draft.trialEnd, displayedComponents: .date)
             } else {
-                DatePicker("Tanggal tagih", selection: $draft.anchor, displayedComponents: .date)
+                DatePicker(state.t("Tanggal tagih", "Billing date"), selection: $draft.anchor, displayedComponents: .date)
             }
-            Picker("Metode bayar", selection: $methodID) {
-                Text("Tanpa metode").tag(UUID?.none)
+            Picker(state.t("Metode bayar", "Payment method"), selection: $methodID) {
+                Text(state.t("Tanpa metode", "No method")).tag(UUID?.none)
                 ForEach(methods) { Text($0.name).tag(UUID?.some($0.id)) }
             }
             if methodID == nil {
-                TextField("Atau metode baru (mis. BCA Debit)", text: $newMethod)
+                TextField(state.t("Atau metode baru (mis. BCA Debit)", "Or a new method (e.g. BCA Debit)"), text: $newMethod)
             }
-            TextField("Kategori", text: $draft.category)
-            TextField("Link untuk berhenti", text: $draft.cancelURL)
-            TextField("Catatan", text: $draft.notes, axis: .vertical)
+            TextField(state.t("Kategori", "Category"), text: $draft.category)
+            TextField(state.t("Link untuk berhenti", "Cancellation link"), text: $draft.cancelURL)
+            TextField(state.t("Catatan", "Notes"), text: $draft.notes, axis: .vertical)
         }
         .formStyle(.grouped)
         .frame(width: 440, height: 520)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Batal") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) { Button(state.t("Batal", "Cancel")) { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Simpan", action: save).disabled(draft.build() == nil)
+                Button(state.t("Simpan", "Save"), action: save).disabled(draft.build() == nil)
             }
         }
     }
@@ -92,12 +92,12 @@ struct SubscriptionForm: View {
 }
 
 extension BillingCycle {
-    var label: String {
+    func label(_ language: Language) -> String {
         switch self {
-        case .weekly: "Mingguan"
-        case .months(1): "Bulanan"
-        case .months(let n): "Tiap \(n) bulan"
-        case .yearly: "Tahunan"
+        case .weekly: language.pick("Mingguan", "Weekly")
+        case .months(1): language.pick("Bulanan", "Monthly")
+        case .months(let n): language.pick("Tiap \(n) bulan", "Every \(n) months")
+        case .yearly: language.pick("Tahunan", "Yearly")
         }
     }
 }

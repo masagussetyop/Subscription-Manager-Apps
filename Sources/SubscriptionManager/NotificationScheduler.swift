@@ -16,7 +16,7 @@ import SubscriptionCore
         center?.delegate = self
     }
 
-    func reschedule(_ subs: [SubscriptionInfo], hour: Int) {
+    func reschedule(_ subs: [SubscriptionInfo], hour: Int, language: Language) {
         guard let center else { return }
         let previous = running
         running = Task {
@@ -24,7 +24,7 @@ import SubscriptionCore
             guard await authorize(center) else { return }
             let pending = await center.pendingNotificationRequests()
             center.removePendingNotificationRequests(withIdentifiers: replaceableIDs(pending))
-            for reminder in planReminders(subs, now: Date(), hour: hour, calendar: appCalendar) {
+            for reminder in planReminders(subs, now: Date(), hour: hour, language: language, calendar: appCalendar) {
                 let parts = appCalendar.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.fireDate)
                 await add(reminder.id, reminder.title, reminder.body,
                           UNCalendarNotificationTrigger(dateMatching: parts, repeats: false), to: center)
@@ -32,11 +32,12 @@ import SubscriptionCore
         }
     }
 
-    func sendTest() {
+    func sendTest(language: Language) {
         guard let center else { return }
         Task {
             guard await authorize(center) else { return }
-            await add("test", "Notifikasi uji", "Pengingat tagihan akan muncul seperti ini.",
+            await add("test", language.pick("Notifikasi uji", "Test notification"),
+                      language.pick("Pengingat tagihan akan muncul seperti ini.", "Payment reminders will look like this."),
                       UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false), to: center)
         }
     }

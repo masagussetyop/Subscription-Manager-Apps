@@ -18,23 +18,31 @@ struct SettingsView: View {
     }
 
     var body: some View {
+        @Bindable var state = state
         Form {
-            Section("Pengingat (H-7, H-3, H-1)") {
-                Picker("Jam", selection: $hour) {
+            Section(state.t("Bahasa", "Language")) {
+                Picker(state.t("Bahasa", "Language"), selection: $state.language) {
+                    Text("Bahasa Indonesia").tag(Language.id)
+                    Text("English").tag(Language.en)
+                }
+            }
+            Section(state.t("Pengingat (H-7, H-3, H-1)", "Reminders (7, 3 and 1 day before)")) {
+                Picker(state.t("Jam", "Time"), selection: $hour) {
                     ForEach(0..<24, id: \.self) { Text(String(format: "%02d.00", $0)).tag($0) }
                 }
-                Button("Kirim notifikasi uji") { state.scheduler.sendTest() }
+                Button(state.t("Kirim notifikasi uji", "Send test notification")) { state.scheduler.sendTest(language: state.language) }
             }
             Section("Data") {
-                Button("Impor CSV…") { choosingFile = true }
-                Button("Ekspor CSV…", action: export)
+                Button(state.t("Impor CSV…", "Import CSV…")) { choosingFile = true }
+                Button(state.t("Ekspor CSV…", "Export CSV…"), action: export)
             }
-            Section("Umum") {
-                Toggle("Buka saat login", isOn: Binding(get: { atLogin }, set: setLogin))
+            Section(state.t("Umum", "General")) {
+                Toggle(state.t("Buka saat login", "Open at login"), isOn: Binding(get: { atLogin }, set: setLogin))
             }
         }
         .formStyle(.grouped)
         .onChange(of: hour) { state.reschedule(context) }
+        .onChange(of: state.language) { state.reschedule(context) }
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.commaSeparatedText, .plainText], onCompletion: load)
         .sheet(item: $imported) { ImportView(rows: $0.rows) }
     }
@@ -46,12 +54,12 @@ struct SettingsView: View {
             let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) ?? ""
             let rows = parseCSV(text)
             guard rows.count > 1 else {
-                state.errorMessage = "File kosong atau hanya berisi judul kolom."
+                state.errorMessage = state.t("File kosong atau hanya berisi judul kolom.", "The file is empty or only has a header row.")
                 return
             }
             imported = CSVFile(rows: rows)
         } catch {
-            state.errorMessage = "Gagal membaca file: \(error.localizedDescription)"
+            state.errorMessage = state.t("Gagal membaca file", "Could not read the file") + ": \(error.localizedDescription)"
         }
     }
 
@@ -64,7 +72,7 @@ struct SettingsView: View {
             let subs = try context.fetch(FetchDescriptor<SubscriptionRecord>()).map(\.info)
             try writeCSV(exportRows(subs, calendar: appCalendar)).write(to: url, atomically: true, encoding: .utf8)
         } catch {
-            state.errorMessage = "Gagal mengekspor: \(error.localizedDescription)"
+            state.errorMessage = state.t("Gagal mengekspor", "Could not export") + ": \(error.localizedDescription)"
         }
     }
 
@@ -76,7 +84,7 @@ struct SettingsView: View {
                 try SMAppService.mainApp.unregister()
             }
         } catch {
-            state.errorMessage = "Gagal mengubah pengaturan login: \(error.localizedDescription)"
+            state.errorMessage = state.t("Gagal mengubah pengaturan login", "Could not change the login setting") + ": \(error.localizedDescription)"
         }
         atLogin = SMAppService.mainApp.status == .enabled
     }

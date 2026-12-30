@@ -8,6 +8,7 @@ App menu bar macOS untuk mencatat langganan, mengingatkan sebelum ditagih, dan m
 - Kebutuhan per kartu untuk 7 hari ke depan di menu bar.
 - Total per bulan dan per tahun.
 - Impor dan ekspor CSV (misalnya dari Google Sheet). Contoh: `samples/contoh.csv`.
+- Bahasa Indonesia atau English (Pengaturan > Bahasa).
 - Data disimpan di Mac kamu (`~/Library/Application Support/SubscriptionManager`). Tanpa akun, server, atau telemetry. Nomor kartu tidak pernah diminta.
 
 ## Build

@@ -8,13 +8,14 @@ struct MainView: View {
         NavigationSplitView {
             List(AppSection.allCases, selection: Binding(get: { state.section },
                                                      set: { state.section = $0 ?? .summary })) { section in
-                Label(section.rawValue, systemImage: section.icon).tag(section)
+                Label(section.title(state.language), systemImage: section.icon).tag(section)
             }
             .navigationSplitViewColumnWidth(min: 170, ideal: 190)
         } detail: {
             VStack(spacing: 0) {
                 if state.scheduler.denied {
-                    Label("Notifikasi dimatikan. Aktifkan di System Settings > Notifications agar pengingat muncul.",
+                    Label(state.t("Notifikasi dimatikan. Aktifkan di System Settings > Notifications agar pengingat muncul.",
+                                  "Notifications are off. Turn them on in System Settings > Notifications to get reminders."),
                           systemImage: "bell.slash")
                         .frame(maxWidth: .infinity)
                         .padding(8)
@@ -29,7 +30,7 @@ struct MainView: View {
             }
         }
         .sheet(isPresented: $state.addingNew) { SubscriptionForm(record: nil) }
-        .alert("Terjadi masalah", isPresented: Binding(get: { state.errorMessage != nil },
+        .alert(state.t("Terjadi masalah", "Something went wrong"), isPresented: Binding(get: { state.errorMessage != nil },
                                                       set: { if !$0 { state.errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {

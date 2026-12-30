@@ -13,36 +13,37 @@ struct PaymentMethodsView: View {
     var body: some View {
         List {
             HStack {
-                TextField("Nama metode (tanpa nomor kartu)", text: $name).onSubmit(add)
+                TextField(state.t("Nama metode (tanpa nomor kartu)", "Method name (no card number)"), text: $name).onSubmit(add)
                 kindPicker($kind)
-                Button("Tambah", action: add).disabled(trimmed.isEmpty)
+                Button(state.t("Tambah", "Add"), action: add).disabled(trimmed.isEmpty)
             }
             ForEach(methods) { method in
                 @Bindable var method = method
                 HStack {
-                    TextField("Nama", text: $method.name)
+                    TextField(state.t("Nama", "Name"), text: $method.name)
                         .onChange(of: method.name) { state.save(context) }
                     kindPicker($method.kind)
                         .onChange(of: method.kindRaw) { state.save(context) }
-                    Text("\(method.subscriptions.count) langganan").foregroundStyle(.secondary)
-                    Button("Hapus", systemImage: "trash", role: .destructive) { deleting = method }
+                    Text("\(method.subscriptions.count) " + state.t("langganan", "subscriptions")).foregroundStyle(.secondary)
+                    Button(state.t("Hapus", "Delete"), systemImage: "trash", role: .destructive) { deleting = method }
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
                 }
             }
         }
-        .confirmationDialog("Hapus \(deleting?.name ?? "")?", isPresented: Binding(
+        .confirmationDialog(state.t("Hapus", "Delete") + " \(deleting?.name ?? "")?", isPresented: Binding(
             get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
-            Button("Hapus", role: .destructive) {
+            Button(state.t("Hapus", "Delete"), role: .destructive) {
                 if let deleting {
                     context.delete(deleting)
                     state.save(context)
                 }
                 deleting = nil
             }
-            Button("Batal", role: .cancel) { deleting = nil }
+            Button(state.t("Batal", "Cancel"), role: .cancel) { deleting = nil }
         } message: {
-            Text("Langganan yang memakainya tetap ada sebagai \"Tanpa metode\".")
+            Text(state.t("Langganan yang memakainya tetap ada sebagai \"Tanpa metode\".",
+                         "Subscriptions using it are kept as \"No method\"."))
         }
     }
 
@@ -56,11 +57,11 @@ struct PaymentMethodsView: View {
     }
 
     private func kindPicker(_ selection: Binding<MethodKind>) -> some View {
-        Picker("Jenis", selection: selection) {
+        Picker(state.t("Jenis", "Type"), selection: selection) {
             Text("Debit").tag(MethodKind.debit)
-            Text("Kredit").tag(MethodKind.credit)
+            Text(state.t("Kredit", "Credit")).tag(MethodKind.credit)
             Text("E-wallet").tag(MethodKind.ewallet)
-            Text("Lainnya").tag(MethodKind.other)
+            Text(state.t("Lainnya", "Other")).tag(MethodKind.other)
         }
         .labelsHidden()
         .frame(width: 110)

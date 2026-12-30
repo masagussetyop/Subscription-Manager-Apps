@@ -161,7 +161,8 @@ private let statusNames: [String: SubStatus] = [
     "paused": .paused, "jeda": .paused, "cancelled": .cancelled, "berhenti": .cancelled,
 ]
 
-public func importRows(_ rows: [[String]], mapping: [ImportField: Int], today: Date, calendar: Calendar) -> ImportResult {
+public func importRows(_ rows: [[String]], mapping: [ImportField: Int], today: Date,
+                       language: Language = .id, calendar: Calendar) -> ImportResult {
     var result = ImportResult(subscriptions: [], errors: [])
     var methods: [String: PaymentMethodInfo] = [:]
 
@@ -172,34 +173,34 @@ public func importRows(_ rows: [[String]], mapping: [ImportField: Int], today: D
         }
         if row.allSatisfy({ $0.trimmingCharacters(in: .whitespaces).isEmpty }) { continue }
         func fail(_ reason: String) { result.errors.append(RowError(line: index + 1, reason: reason)) }
-        if row == [brokenQuoteRow] { fail("Tanda kutip tidak ditutup dengan benar"); continue }
+        if row == [brokenQuoteRow] { fail(language.pick("Tanda kutip tidak ditutup dengan benar", "Quote is not closed properly")); continue }
 
         let name = value(.name)
-        guard !name.isEmpty else { fail("Nama kosong"); continue }
-        guard let price = parseAmount(value(.price)), price > 0 else { fail("Harga kosong atau tidak valid"); continue }
+        guard !name.isEmpty else { fail(language.pick("Nama kosong", "Name is empty")); continue }
+        guard let price = parseAmount(value(.price)), price > 0 else { fail(language.pick("Harga kosong atau tidak valid", "Price is empty or invalid")); continue }
         guard let currency = currencyCode(cell: value(.currency), price: value(.price)) else {
-            fail("Mata uang tidak dikenal: \(value(.currency))"); continue
+            fail(language.pick("Mata uang tidak dikenal: \(value(.currency))", "Unknown currency: \(value(.currency))")); continue
         }
         guard currency != "IDR" || isWholeRupiah(price) else {
-            fail("Harga rupiah tidak boleh berpecahan: \(value(.price))"); continue
+            fail(language.pick("Harga rupiah tidak boleh berpecahan: \(value(.price))", "Rupiah price cannot have a fraction: \(value(.price))")); continue
         }
-        guard let cycle = parseCycle(value(.cycle)) else { fail("Siklus tidak dikenal: \(value(.cycle))"); continue }
+        guard let cycle = parseCycle(value(.cycle)) else { fail(language.pick("Siklus tidak dikenal: \(value(.cycle))", "Unknown cycle: \(value(.cycle))")); continue }
         guard let date = parseDate(value(.date), today: today, calendar: calendar, backdated: cycle == .months(1)) else {
-            fail("Tanggal kosong atau tidak valid"); continue
+            fail(language.pick("Tanggal kosong atau tidak valid", "Date is empty or invalid")); continue
         }
         guard let status = statusNames[value(.status).lowercased()] else {
-            fail("Status tidak dikenal: \(value(.status))"); continue
+            fail(language.pick("Status tidak dikenal: \(value(.status))", "Unknown status: \(value(.status))")); continue
         }
         var trialEnd: Date?
         if !value(.trialEnd).isEmpty {
             guard let end = parseDate(value(.trialEnd), today: today, calendar: calendar) else {
-                fail("Tanggal trial tidak valid"); continue
+                fail(language.pick("Tanggal trial tidak valid", "Trial date is invalid")); continue
             }
             trialEnd = end
         }
         var estimate: Decimal?
         if !value(.idrEstimate).isEmpty {
-            guard let amount = parseAmount(value(.idrEstimate)) else { fail("Perkiraan Rp tidak valid"); continue }
+            guard let amount = parseAmount(value(.idrEstimate)) else { fail(language.pick("Perkiraan Rp tidak valid", "Rupiah estimate is invalid")); continue }
             estimate = amount
         }
 

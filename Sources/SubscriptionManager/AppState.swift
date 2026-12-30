@@ -9,8 +9,16 @@ let appCalendar: Calendar = {
 }()
 
 enum AppSection: String, CaseIterable, Identifiable {
-    case summary = "Ringkasan", subscriptions = "Langganan", methods = "Metode Bayar", settings = "Pengaturan"
+    case summary, subscriptions, methods, settings
     var id: String { rawValue }
+    func title(_ language: Language) -> String {
+        switch self {
+        case .summary: language.pick("Ringkasan", "Summary")
+        case .subscriptions: language.pick("Langganan", "Subscriptions")
+        case .methods: language.pick("Metode Bayar", "Payment Methods")
+        case .settings: language.pick("Pengaturan", "Settings")
+        }
+    }
     var icon: String {
         switch self {
         case .summary: "chart.bar"
@@ -26,14 +34,19 @@ enum AppSection: String, CaseIterable, Identifiable {
     var addingNew = false
     var today = Date()
     var errorMessage: String?
+    var language = Language(rawValue: UserDefaults.standard.string(forKey: "language") ?? "") ?? .id {
+        didSet { UserDefaults.standard.set(language.rawValue, forKey: "language") }
+    }
     let scheduler = NotificationScheduler()
+
+    func t(_ indonesian: String, _ english: String) -> String { language.pick(indonesian, english) }
 
     /// Every write goes through here so reminders never drift from the data.
     func save(_ context: ModelContext) {
         do {
             try context.save()
         } catch {
-            errorMessage = "Gagal menyimpan: \(error.localizedDescription)"
+            errorMessage = t("Gagal menyimpan", "Could not save") + ": \(error.localizedDescription)"
         }
         reschedule(context)
     }
@@ -42,9 +55,9 @@ enum AppSection: String, CaseIterable, Identifiable {
         do {
             let subs = try context.fetch(FetchDescriptor<SubscriptionRecord>()).map(\.info)
             let hour = UserDefaults.standard.object(forKey: "reminderHour") as? Int ?? 9
-            scheduler.reschedule(subs, hour: hour)
+            scheduler.reschedule(subs, hour: hour, language: language)
         } catch {
-            errorMessage = "Gagal membaca data: \(error.localizedDescription)"
+            errorMessage = t("Gagal membaca data", "Could not read data") + ": \(error.localizedDescription)"
         }
     }
 }
@@ -54,6 +67,6 @@ func upcomingCharges(_ subs: [SubscriptionInfo], today: Date, days: Int) -> [Cha
     return charges(for: subs, from: today, through: end, calendar: appCalendar)
 }
 
-func shortDate(_ date: Date) -> String {
-    date.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "id_ID")))
+func shortDate(_ date: Date, _ language: Language) -> String {
+    date.formatted(.dateTime.day().month(.abbreviated).locale(language.locale))
 }

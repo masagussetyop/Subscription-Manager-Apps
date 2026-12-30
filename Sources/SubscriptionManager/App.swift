@@ -39,6 +39,7 @@ struct SubscriptionManagerApp: App {
         Window("Subscription Manager", id: "main") {
             MainView()
                 .environment(state)
+                .environment(\.locale, state.language.locale)
                 .frame(minWidth: 720, minHeight: 440)
         }
         .modelContainer(container)
@@ -46,6 +47,7 @@ struct SubscriptionManagerApp: App {
         MenuBarExtra("Subscription Manager", systemImage: "creditcard") {
             MenuBarView()
                 .environment(state)
+                .environment(\.locale, state.language.locale)
                 .modelContainer(container)
         }
         .menuBarExtraStyle(.window)

@@ -18,48 +18,49 @@ struct ImportView: View {
     }
 
     var body: some View {
-        let result = importRows(rows, mapping: mapping, today: state.today, calendar: appCalendar)
+        let result = importRows(rows, mapping: mapping, today: state.today, language: state.language, calendar: appCalendar)
         let existing = Set(records.map { $0.name.lowercased() })
         let duplicates = result.subscriptions.filter { existing.contains($0.name.lowercased()) }
         let count = result.subscriptions.count - (includeDuplicates ? 0 : duplicates.count)
 
         Form {
-            Section("Cocokkan kolom (Nama, Harga, Tanggal wajib)") {
+            Section(state.t("Cocokkan kolom (Nama, Harga, Tanggal wajib)", "Match columns (Name, Price, Date required)")) {
                 ForEach(ImportField.allCases, id: \.self) { field in
-                    Picker(field.label, selection: Binding(get: { mapping[field] ?? -1 },
+                    Picker(field.label(state.language), selection: Binding(get: { mapping[field] ?? -1 },
                                                            set: { mapping[field] = $0 < 0 ? nil : $0 })) {
                         Text("—").tag(-1)
                         ForEach(Array((rows.first ?? []).enumerated()), id: \.offset) { index, name in
-                            Text(name.isEmpty ? "Kolom \(index + 1)" : name).tag(index)
+                            Text(name.isEmpty ? state.t("Kolom", "Column") + " \(index + 1)" : name).tag(index)
                         }
                     }
                 }
             }
-            Section("Pratinjau: \(result.subscriptions.count) terbaca, \(result.errors.count) bermasalah") {
+            Section(state.t("Pratinjau: \(result.subscriptions.count) terbaca, \(result.errors.count) bermasalah",
+                            "Preview: \(result.subscriptions.count) read, \(result.errors.count) with problems")) {
                 ForEach(Array(result.subscriptions.enumerated()), id: \.offset) { _, info in
-                    LabeledContent(info.name + (existing.contains(info.name.lowercased()) ? " (sudah ada)" : ""),
-                                   value: "\(formatMoney(effectiveMoney(info))) · \(shortDate(info.anchor))")
+                    LabeledContent(info.name + (existing.contains(info.name.lowercased()) ? state.t(" (sudah ada)", " (already exists)") : ""),
+                                   value: "\(formatMoney(effectiveMoney(info))) · \(shortDate(info.anchor, state.language))")
                 }
                 ForEach(result.errors, id: \.self) { error in
-                    Text("Baris \(error.line): \(error.reason)").foregroundStyle(.red)
+                    Text(state.t("Baris", "Row") + " \(error.line): \(error.reason)").foregroundStyle(.red)
                 }
             }
             if !duplicates.isEmpty {
-                Toggle("Impor juga \(duplicates.count) yang sudah ada", isOn: $includeDuplicates)
+                Toggle(state.t("Impor juga \(duplicates.count) yang sudah ada", "Also import \(duplicates.count) that already exist"), isOn: $includeDuplicates)
             }
         }
         .formStyle(.grouped)
         .frame(width: 500, height: 560)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Batal") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) { Button(state.t("Batal", "Cancel")) { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Impor \(count)") {
+                Button(state.t("Impor", "Import") + " \(count)") {
                     do {
                         try importSubscriptions(result.subscriptions, includeDuplicates: includeDuplicates, into: context)
                         state.save(context)
                         dismiss()
                     } catch {
-                        state.errorMessage = "Gagal mengimpor: \(error.localizedDescription)"
+                        state.errorMessage = state.t("Gagal mengimpor", "Import failed") + ": \(error.localizedDescription)"
                         dismiss()
                     }
                 }
@@ -70,20 +71,20 @@ struct ImportView: View {
 }
 
 extension ImportField {
-    var label: String {
+    func label(_ language: Language) -> String {
         switch self {
-        case .name: "Nama"
-        case .price: "Harga"
-        case .currency: "Mata uang"
-        case .idrEstimate: "Perkiraan Rp"
-        case .cycle: "Siklus"
-        case .date: "Tanggal tagih"
-        case .method: "Metode bayar"
-        case .category: "Kategori"
+        case .name: language.pick("Nama", "Name")
+        case .price: language.pick("Harga", "Price")
+        case .currency: language.pick("Mata uang", "Currency")
+        case .idrEstimate: language.pick("Perkiraan Rp", "Rupiah estimate")
+        case .cycle: language.pick("Siklus", "Cycle")
+        case .date: language.pick("Tanggal tagih", "Billing date")
+        case .method: language.pick("Metode bayar", "Payment method")
+        case .category: language.pick("Kategori", "Category")
         case .status: "Status"
-        case .trialEnd: "Trial berakhir"
-        case .notes: "Catatan"
-        case .cancelURL: "Link berhenti"
+        case .trialEnd: language.pick("Trial berakhir", "Trial ends")
+        case .notes: language.pick("Catatan", "Notes")
+        case .cancelURL: language.pick("Link berhenti", "Cancellation link")
         }
     }
 }

@@ -11,19 +11,19 @@ struct SummaryView: View {
         let needs = needsByMethod(upcomingCharges(subs, today: state.today, days: 7))
         Form {
             Section("Total") {
-                LabeledContent("Per bulan", value: total(monthlyTotals(subs)))
-                LabeledContent("Per tahun", value: total(yearlyTotals(subs)))
+                LabeledContent(state.t("Per bulan", "Per month"), value: total(monthlyTotals(subs)))
+                LabeledContent(state.t("Per tahun", "Per year"), value: total(yearlyTotals(subs)))
             }
-            Section("Perlu disiapkan (7 hari)") {
+            Section(state.t("Perlu disiapkan (7 hari)", "To set aside (7 days)")) {
                 if needs.isEmpty {
-                    Text("Tidak ada tagihan 7 hari ke depan").foregroundStyle(.secondary)
+                    Text(state.t("Tidak ada tagihan 7 hari ke depan", "Nothing due in the next 7 days")).foregroundStyle(.secondary)
                 }
                 ForEach(needs, id: \.method?.id) { need in
                     LabeledContent {
                         Text(formatTotals(need.totals)).bold()
                     } label: {
-                        Text(need.method?.name ?? "Tanpa metode")
-                        Text("sebelum \(shortDate(need.firstDate)): \(need.names.joined(separator: ", "))")
+                        Text(need.method?.name ?? state.t("Tanpa metode", "No method"))
+                        Text(state.t("sebelum", "before") + " \(shortDate(need.firstDate, state.language)): \(need.names.joined(separator: ", "))")
                     }
                 }
             }
