@@ -1,0 +1,83 @@
+import Foundation
+import SwiftData
+import SubscriptionCore
+
+@Model final class PaymentMethodRecord {
+    var id: UUID = UUID()
+    var name: String = ""
+    var kindRaw: String = MethodKind.other.rawValue
+    @Relationship(deleteRule: .nullify, inverse: \SubscriptionRecord.method)
+    var subscriptions: [SubscriptionRecord] = []
+
+    init(name: String, kind: MethodKind) {
+        self.name = name
+        self.kindRaw = kind.rawValue
+    }
+
+    var kind: MethodKind {
+        get { MethodKind(rawValue: kindRaw) ?? .other }
+        set { kindRaw = newValue.rawValue }
+    }
+
+    var info: PaymentMethodInfo { PaymentMethodInfo(id: id, name: name, kind: kind) }
+}
+
+@Model final class SubscriptionRecord {
+    var id: UUID = UUID()
+    var name: String = ""
+    var price: Decimal = 0
+    var currency: String = "IDR"
+    var idrEstimate: Decimal?
+    /// 0 = weekly, -1 = yearly, otherwise every N months.
+    var cycleMonths: Int = 1
+    var anchor: Date = Date()
+    var method: PaymentMethodRecord?
+    var category: String = ""
+    var statusRaw: String = SubStatus.active.rawValue
+    var trialEnd: Date?
+    var notes: String = ""
+    var cancelURL: String = ""
+
+    init() {}
+
+    var info: SubscriptionInfo {
+        let cycle: BillingCycle = cycleMonths == 0 ? .weekly : cycleMonths < 0 ? .yearly : .months(cycleMonths)
+        return SubscriptionInfo(
+            id: id, name: name, price: price, currency: currency, idrEstimate: idrEstimate, cycle: cycle,
+            anchor: anchor, method: method?.info, category: category,
+            status: SubStatus(rawValue: statusRaw) ?? .active, trialEnd: trialEnd, notes: notes, cancelURL: cancelURL)
+    }
+
+    func apply(_ info: SubscriptionInfo, method: PaymentMethodRecord?) {
+        name = info.name
+        price = info.price
+        currency = info.currency
+        idrEstimate = info.idrEstimate
+        switch info.cycle {
+        case .weekly: cycleMonths = 0
+        case .yearly: cycleMonths = -1
+        case .months(let n): cycleMonths = max(n, 1)
+        }
+        anchor = info.anchor
+        self.method = method
+        category = info.category
+        statusRaw = info.status.rawValue
+        trialEnd = info.trialEnd
+        notes = info.notes
+        cancelURL = info.cancelURL
+    }
+}
+
+func makeContainer(inMemory: Bool) throws -> ModelContainer {
+    let schema = Schema([PaymentMethodRecord.self, SubscriptionRecord.self])
+    let configuration: ModelConfiguration
+    if inMemory {
+        configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+    } else {
+        // The app is not sandboxed, so give the store its own folder.
+        let folder = URL.applicationSupportDirectory.appending(path: "SubscriptionManager", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        configuration = ModelConfiguration(schema: schema, url: folder.appending(path: "data.store"))
+    }
+    return try ModelContainer(for: schema, configurations: configuration)
+}

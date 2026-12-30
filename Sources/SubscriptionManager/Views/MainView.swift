@@ -1,0 +1,39 @@
+import SwiftUI
+
+struct MainView: View {
+    @Environment(AppState.self) private var state
+
+    var body: some View {
+        @Bindable var state = state
+        NavigationSplitView {
+            List(AppSection.allCases, selection: Binding(get: { state.section },
+                                                     set: { state.section = $0 ?? .summary })) { section in
+                Label(section.rawValue, systemImage: section.icon).tag(section)
+            }
+            .navigationSplitViewColumnWidth(min: 170, ideal: 190)
+        } detail: {
+            VStack(spacing: 0) {
+                if state.scheduler.denied {
+                    Label("Notifikasi dimatikan. Aktifkan di System Settings > Notifications agar pengingat muncul.",
+                          systemImage: "bell.slash")
+                        .frame(maxWidth: .infinity)
+                        .padding(8)
+                        .background(.yellow.opacity(0.25))
+                }
+                switch state.section {
+                case .summary: SummaryView()
+                case .subscriptions: SubscriptionListView()
+                case .methods: PaymentMethodsView()
+                case .settings: SettingsView()
+                }
+            }
+        }
+        .sheet(isPresented: $state.addingNew) { SubscriptionForm(record: nil) }
+        .alert("Terjadi masalah", isPresented: Binding(get: { state.errorMessage != nil },
+                                                      set: { if !$0 { state.errorMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(state.errorMessage ?? "")
+        }
+    }
+}

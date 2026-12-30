@@ -1,0 +1,50 @@
+import SwiftUI
+import SwiftData
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+}
+
+@main
+struct SubscriptionManagerApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @State private var state: AppState
+    private let container: ModelContainer
+
+    init() {
+        do {
+            container = try makeContainer(inMemory: false)
+        } catch {
+            fatalError("Gagal membuka data: \(error)")
+        }
+        let state = AppState()
+        state.reschedule(container.mainContext)
+        _state = State(initialValue: state)
+        let context = container.mainContext
+        for (center, name) in [(NotificationCenter.default, Notification.Name.NSCalendarDayChanged),
+                               (NSWorkspace.shared.notificationCenter, NSWorkspace.didWakeNotification)] {
+            center.addObserver(forName: name, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated {
+                    state.today = Date()
+                    state.reschedule(context)
+                }
+            }
+        }
+    }
+
+    var body: some Scene {
+        Window("Subscription Manager", id: "main") {
+            MainView()
+                .environment(state)
+                .frame(minWidth: 720, minHeight: 440)
+        }
+        .modelContainer(container)
+
+        MenuBarExtra("Subscription Manager", systemImage: "creditcard") {
+            MenuBarView()
+                .environment(state)
+                .modelContainer(container)
+        }
+        .menuBarExtraStyle(.window)
+    }
+}

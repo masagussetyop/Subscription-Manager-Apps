@@ -6,7 +6,9 @@ let package = Package(
     platforms: [.macOS(.v14)],
     targets: [
         .target(name: "SubscriptionCore"),
+        .executableTarget(name: "SubscriptionManager", dependencies: ["SubscriptionCore"]),
         .testTarget(name: "SubscriptionCoreTests", dependencies: ["SubscriptionCore"]),
+        .testTarget(name: "SubscriptionManagerTests", dependencies: ["SubscriptionManager", "SubscriptionCore"]),
     ],
     swiftLanguageModes: [.v5]
 )
