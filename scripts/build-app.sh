@@ -17,5 +17,13 @@ if [ -d Resources/Logos ]; then
     mkdir -p "$app/Contents/Resources"
     cp -R Resources/Logos "$app/Contents/Resources/"
 fi
+# The desktop widget is an app extension inside the app.
+widget="$app/Contents/PlugIns/SubscriptionWidget.appex"
+mkdir -p "$widget/Contents/MacOS"
+cp "$(swift build -c release --show-bin-path)/SubscriptionWidget" "$widget/Contents/MacOS/"
+cp Resources/Widget-Info.plist "$widget/Contents/Info.plist"
+vtool -set-build-version macos 14.0 "$(xcrun --show-sdk-version)" -replace -output \
+    "$widget/Contents/MacOS/SubscriptionWidget" "$widget/Contents/MacOS/SubscriptionWidget"
+codesign --force --sign - --entitlements Resources/Widget.entitlements "$widget"
 codesign --force --sign - "$app"
 echo "Selesai: $app"

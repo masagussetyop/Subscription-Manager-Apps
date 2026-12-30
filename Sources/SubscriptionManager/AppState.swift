@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import WidgetKit
 import SubscriptionCore
 
 let appCalendar: Calendar = {
@@ -127,6 +128,15 @@ enum AppSection: String, CaseIterable, Identifiable {
         }
     }
 
+    private func writeWidgetSnapshot(_ subs: [SubscriptionInfo]) {
+        let snapshot = widgetSnapshot(subs, today: Date(), currency: currency, language: language,
+                                      rates: rates.rates, calendar: appCalendar)
+        let folder = URL.applicationSupportDirectory.appending(path: "SubscriptionManager", directoryHint: .isDirectory)
+        // Only the widget reads this, so a failure leaves it showing older data and nothing else.
+        try? JSONEncoder().encode(snapshot).write(to: folder.appending(path: "widget.json"), options: .atomic)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
     func reschedule(_ context: ModelContext) {
         do {
             let records = try context.fetch(FetchDescriptor<SubscriptionRecord>())
@@ -135,6 +145,7 @@ enum AppSection: String, CaseIterable, Identifiable {
             let subs = records.map(\.info)
             let hour = UserDefaults.standard.object(forKey: "reminderHour") as? Int ?? 9
             let start = appCalendar.startOfDay(for: Date())
+            writeWidgetSnapshot(subs)
             scheduler.reschedule(subs, arrears: owed(subs).filter { $0.date < start }, rates: rates.rates,
                                  offsets: reminderOffsets(), hour: hour, language: language)
         } catch {

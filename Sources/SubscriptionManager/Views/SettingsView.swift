@@ -155,6 +155,7 @@ struct SettingsView: View {
         }
         .onChange(of: autoRates) { Task { await state.rates.refresh() } }
         .onChange(of: state.language) { state.reschedule(context) }
+        .onChange(of: state.currency) { state.reschedule(context) }
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.commaSeparatedText, .plainText], onCompletion: load)
         .sheet(item: $imported) { ImportView(rows: $0.rows) }
         .alert(state.t("Pulihkan backup ini?", "Restore this backup?"), isPresented: Binding(

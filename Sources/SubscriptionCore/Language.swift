@@ -1,6 +1,6 @@
 import Foundation
 
-public enum Language: String, CaseIterable, Sendable {
+public enum Language: String, Codable, CaseIterable, Sendable {
     case id, en
 
     public func pick(_ indonesian: String, _ english: String) -> String {
