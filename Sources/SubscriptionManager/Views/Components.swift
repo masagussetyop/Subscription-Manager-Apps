@@ -17,10 +17,11 @@ func relativeDue(_ date: Date, today: Date, _ language: Language) -> String {
 struct Monogram: View {
     let name: String
     var size: CGFloat = 32
+    var circle = false
     @Environment(AppState.self) private var state
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: circle ? size / 2 : size * 0.26, style: circle ? .circular : .continuous)
         Group {
             if let logo = state.logos.image(for: name) {
                 Image(nsImage: logo).resizable().scaledToFill()

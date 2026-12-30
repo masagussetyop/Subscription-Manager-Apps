@@ -11,35 +11,40 @@ struct CalendarView: View {
     var body: some View {
         let calendar = localCalendar
         let cells = monthGrid(containing: month, calendar: calendar)
-        let days = cells.compactMap { $0 }
-        let due = days.isEmpty ? [] : charges(for: records.map(\.info), from: days[0], through: days[days.count - 1], calendar: calendar)
+        // Like Calendar.app, the cells around the month show the neighbouring days.
+        let leading = cells.firstIndex { $0 != nil } ?? 0
+        let first = cells.compactMap { $0 }.first ?? calendar.startOfDay(for: month)
+        let dates = cells.indices.compactMap { calendar.date(byAdding: .day, value: $0 - leading, to: first) }
+        let due = dates.isEmpty ? [] : charges(for: records.map(\.info), from: dates[0], through: dates[dates.count - 1], calendar: calendar)
         let byDay = Dictionary(grouping: due) { calendar.startOfDay(for: $0.date) }
         var totals: [String: Decimal] = [:]
-        for charge in due { totals[charge.money.currency, default: 0] += charge.money.amount }
-        let day = selected ?? calendar.startOfDay(for: state.today)
+        for charge in due where calendar.isDate(charge.date, equalTo: month, toGranularity: .month) {
+            totals[charge.money.currency, default: 0] += charge.money.amount
+        }
 
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                header(total: state.total(totals))
-                Card {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 4) {
-                        ForEach(weekdays(calendar), id: \.self) {
-                            Text($0).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                        }
-                        ForEach(Array(cells.enumerated()), id: \.offset) { _, date in
-                            if let date {
-                                cell(date, byDay[date] ?? [], calendar: calendar, isSelected: date == day)
-                            } else {
-                                Color.clear.frame(height: 58)
-                            }
-                        }
+        return VStack(spacing: 0) {
+            header(total: state.total(totals))
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+            HStack(spacing: 0) {
+                ForEach(weekdays(calendar), id: \.self) {
+                    Text($0).font(.subheadline).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.trailing, 8)
+                }
+            }
+            .padding(.bottom, 4)
+            ForEach(0..<dates.count / 7, id: \.self) { week in
+                Divider()
+                HStack(spacing: 0) {
+                    ForEach(0..<7, id: \.self) { column in
+                        let date = dates[week * 7 + column]
+                        if column > 0 { Divider() }
+                        cell(date, byDay[date] ?? [], calendar: calendar)
                     }
                 }
-                detail(day, byDay[day] ?? [])
+                .frame(maxHeight: .infinity)
             }
-            .padding(20)
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
         }
     }
 
@@ -59,8 +64,9 @@ struct CalendarView: View {
     private func header(total: String) -> some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(month.formatted(.dateTime.month(.wide).year().locale(state.language.locale)))
-                    .font(.title2.weight(.semibold))
+                (Text(month.formatted(.dateTime.month(.wide).locale(state.language.locale))).bold()
+                    + Text(" " + month.formatted(.dateTime.year().locale(state.language.locale))))
+                    .font(.largeTitle)
                 Text(state.t("Tagihan bulan ini", "Billed this month") + ": \(total)")
                     .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
             }
@@ -80,66 +86,84 @@ struct CalendarView: View {
     }
 
     private func move(_ months: Int) {
-        guard let next = appCalendar.date(byAdding: .month, value: months, to: month),
-              let start = appCalendar.dateInterval(of: .month, for: next)?.start else { return }
+        guard let next = appCalendar.date(byAdding: .month, value: months, to: month) else { return }
         month = next
-        selected = appCalendar.isDate(next, equalTo: state.today, toGranularity: .month) ? nil : start
+        selected = nil
     }
 
-    private func cell(_ date: Date, _ charges: [Charge], calendar: Calendar, isSelected: Bool) -> some View {
+    private func cell(_ date: Date, _ charges: [Charge], calendar: Calendar) -> some View {
         let isToday = calendar.isDate(date, inSameDayAs: state.today)
+        let inMonth = calendar.isDate(date, equalTo: month, toGranularity: .month)
+        let weekday = calendar.component(.weekday, from: date)
+        let number = calendar.component(.day, from: date)
         return Button {
             selected = date
         } label: {
-            VStack(spacing: 4) {
-                Text("\(calendar.component(.day, from: date))")
-                    .font(.callout.weight(isToday ? .bold : .regular))
-                    .foregroundStyle(isToday ? Color.accentColor : Color.primary)
-                HStack(spacing: 2) {
-                    ForEach(charges.prefix(3), id: \.self) { Monogram(name: $0.sub.name, size: 18) }
-                    if charges.count > 3 { Text("+\(charges.count - 3)").font(.caption2).foregroundStyle(.secondary) }
+            VStack(spacing: 2) {
+                HStack {
+                    Spacer()
+                    // The first of a month carries its name, as in Calendar.app.
+                    if number == 1 && !isToday {
+                        Text(shortDate(date, state.language)).font(.callout.weight(.medium))
+                    } else {
+                        Text("\(number)")
+                            .font(.callout.weight(isToday ? .bold : .regular))
+                            .frame(minWidth: 22, minHeight: 22)
+                            .foregroundStyle(isToday ? Color.white : Color.primary)
+                            .background(isToday ? Color.red : Color.clear, in: Circle())
+                    }
                 }
-                .frame(height: 18)
+                .opacity(inMonth || isToday ? 1 : 0.35)
+                HStack(spacing: 4) {
+                    ForEach(charges.prefix(3), id: \.self) { Monogram(name: $0.sub.name, size: 22, circle: true) }
+                    if charges.count > 3 {
+                        Text("+\(charges.count - 3)")
+                            .font(.caption2.weight(.semibold))
+                            .frame(width: 22, height: 22)
+                            .background(.quaternary, in: Circle())
+                    }
+                }
+                .opacity(inMonth ? 1 : 0.45)
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, minHeight: 58)
-            .background(isSelected ? Color.accentColor.opacity(0.22) : charges.isEmpty ? Color.clear : Color.primary.opacity(0.06),
-                        in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .padding(4)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(selected == date ? Color.accentColor.opacity(0.18)
+                        : weekday == 1 || weekday == 7 ? Color.primary.opacity(0.035) : Color.clear)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .popover(isPresented: Binding(get: { selected == date && !charges.isEmpty },
+                                      set: { if !$0 && selected == date { selected = nil } })) {
+            detail(date, charges)
+        }
         .accessibilityLabel(shortDate(date, state.language) + (charges.isEmpty ? "" : ": " + charges.map(\.sub.name).joined(separator: ", ")))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityAddTraits(selected == date ? .isSelected : [])
     }
 
     private func detail(_ day: Date, _ charges: [Charge]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
             Text(day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(state.language.locale)))
                 .font(.headline)
-            Card {
-                if charges.isEmpty {
-                    Text(state.t("Tidak ada tagihan di tanggal ini", "Nothing billed on this day")).foregroundStyle(.secondary)
-                } else {
-                    VStack(spacing: 10) {
-                        ForEach(charges, id: \.self) { charge in
-                            HStack(spacing: 12) {
-                                Monogram(name: charge.sub.name)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(charge.sub.name)
-                                    Text(charge.sub.method?.name ?? state.t("Tanpa metode", "No method"))
-                                        .font(.subheadline).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                VStack(alignment: .trailing, spacing: 2) {
-                                    Text(formatMoney(charge.money)).monospacedDigit()
-                                    if let approx = state.approximately(charge.money) {
-                                        Text(approx).font(.caption).foregroundStyle(.secondary).monospacedDigit()
-                                    }
-                                }
-                            }
+            ForEach(charges, id: \.self) { charge in
+                HStack(spacing: 10) {
+                    Monogram(name: charge.sub.name, size: 28, circle: true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(charge.sub.name)
+                        Text(charge.sub.method?.name ?? state.t("Tanpa metode", "No method"))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 20)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(formatMoney(charge.money)).monospacedDigit()
+                        if let approx = state.approximately(charge.money) {
+                            Text(approx).font(.caption).foregroundStyle(.secondary).monospacedDigit()
                         }
                     }
                 }
             }
         }
+        .padding(14)
+        .frame(minWidth: 280)
     }
 }
