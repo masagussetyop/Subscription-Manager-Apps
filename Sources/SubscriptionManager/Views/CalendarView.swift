@@ -104,7 +104,7 @@ struct CalendarView: View {
                     Spacer()
                     // The first of a month carries its name, as in Calendar.app.
                     if number == 1 && !isToday {
-                        Text(shortDate(date, state.language)).font(.callout.weight(.medium))
+                        Text(shortDate(date, state.language)).font(.callout.weight(.medium)).frame(minHeight: 22)
                     } else {
                         Text("\(number)")
                             .font(.callout.weight(isToday ? .bold : .regular))
@@ -114,26 +114,23 @@ struct CalendarView: View {
                     }
                 }
                 .opacity(inMonth || isToday ? 1 : 0.35)
-                HStack(spacing: 4) {
-                    ForEach(charges.prefix(3), id: \.self) { Monogram(name: $0.sub.name, size: 22, circle: true) }
-                    if charges.count > 3 {
-                        Text("+\(charges.count - 3)")
-                            .font(.caption2.weight(.semibold))
-                            .frame(width: 22, height: 22)
-                            .background(.quaternary, in: Circle())
-                    }
+                ViewThatFits(in: .horizontal) {
+                    logos(charges, showing: 3)
+                    logos(charges, showing: 2)
+                    logos(charges, showing: 1)
                 }
                 .opacity(inMonth ? 1 : 0.45)
                 Spacer(minLength: 0)
             }
             .padding(4)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // minWidth 0 keeps all seven columns equal however many logos a day holds.
+            .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
             .background(selected == date ? Color.accentColor.opacity(0.18)
                         : weekday == 1 || weekday == 7 ? Color.primary.opacity(0.035) : Color.clear)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .popover(isPresented: Binding(get: { selected == date && !charges.isEmpty },
+        .popover(isPresented: Binding(get: { selected == date },
                                       set: { if !$0 && selected == date { selected = nil } })) {
             detail(date, charges)
         }
@@ -141,10 +138,32 @@ struct CalendarView: View {
         .accessibilityAddTraits(selected == date ? .isSelected : [])
     }
 
+    private func logos(_ charges: [Charge], showing limit: Int) -> some View {
+        HStack(spacing: 4) {
+            ForEach(charges.prefix(limit), id: \.self) { Monogram(name: $0.sub.name, size: 22, circle: true) }
+            if charges.count > limit {
+                Text("+\(charges.count - limit)")
+                    .font(.caption2.weight(.semibold))
+                    .frame(width: 22, height: 22)
+                    .background(.quaternary, in: Circle())
+            }
+        }
+    }
+
+    private func add(on day: Date) {
+        selected = nil
+        state.newDate = day
+        // The sheet cannot open while the popover is still closing.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { state.addingNew = true }
+    }
+
     private func detail(_ day: Date, _ charges: [Charge]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(state.language.locale)))
                 .font(.headline)
+            if charges.isEmpty {
+                Text(state.t("Tidak ada tagihan", "Nothing billed")).foregroundStyle(.secondary)
+            }
             ForEach(charges, id: \.self) { charge in
                 HStack(spacing: 10) {
                     Monogram(name: charge.sub.name, size: 28, circle: true)
@@ -162,6 +181,9 @@ struct CalendarView: View {
                     }
                 }
             }
+            Divider()
+            Button(state.t("Tambah langganan", "Add subscription"), systemImage: "plus") { add(on: day) }
+                .buttonStyle(.borderless)
         }
         .padding(14)
         .frame(minWidth: 280)

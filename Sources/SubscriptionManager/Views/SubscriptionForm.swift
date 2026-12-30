@@ -16,10 +16,14 @@ struct SubscriptionForm: View {
 
     private static let other = "*other"
 
-    init(record: SubscriptionRecord?) {
+    init(record: SubscriptionRecord?, date: Date? = nil) {
         self.record = record
         var fresh = SubscriptionDraft()
         fresh.currency = UserDefaults.standard.string(forKey: "currency") ?? "IDR"
+        if let date {
+            fresh.anchor = date
+            fresh.trialEnd = date
+        }
         _draft = State(initialValue: record.map { SubscriptionDraft($0.info) } ?? fresh)
         _methodID = State(initialValue: record?.method?.id)
         let name = record?.name ?? ""

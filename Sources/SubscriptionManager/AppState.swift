@@ -34,6 +34,8 @@ enum AppSection: String, CaseIterable, Identifiable {
 @MainActor @Observable final class AppState {
     var section: AppSection = .summary
     var addingNew = false
+    /// Billing date a new subscription starts with, when added from the calendar.
+    var newDate: Date?
     var today = Date()
     var errorMessage: String?
     var language = Language(rawValue: UserDefaults.standard.string(forKey: "language") ?? "") ?? .id {

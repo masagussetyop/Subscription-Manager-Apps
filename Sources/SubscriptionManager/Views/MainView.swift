@@ -37,7 +37,9 @@ struct MainView: View {
                 .navigationTitle(state.section.title(state.language))
             }
         }
-        .sheet(isPresented: $state.addingNew) { SubscriptionForm(record: nil) }
+        .sheet(isPresented: $state.addingNew, onDismiss: { state.newDate = nil }) {
+            SubscriptionForm(record: nil, date: state.newDate)
+        }
         .alert(state.t("Terjadi masalah", "Something went wrong"), isPresented: Binding(get: { state.errorMessage != nil },
                                                       set: { if !$0 { state.errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
