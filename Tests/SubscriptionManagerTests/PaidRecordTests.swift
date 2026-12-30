@@ -70,3 +70,17 @@ import SubscriptionCore
     #expect(record.paidDays == ["2027-01-05"])
     #expect(other.paidDays.isEmpty)
 }
+
+@MainActor @Test func aTickRemembersWhatWasCharged() throws {
+    let container = try makeContainer(inMemory: true)
+    let record = SubscriptionRecord()
+    container.mainContext.insert(record)
+    let day = appCalendar.date(from: DateComponents(year: 2027, month: 1, day: 5))!
+    record.apply(SubscriptionInfo(name: "Claude", price: 20, currency: "USD", anchor: day), method: nil)
+
+    record.setPaid(true, on: day)
+    record.price = 25
+    #expect(record.info.paidAmounts["2027-01-05"] == Money(amount: 20, currency: "USD"))
+    record.setPaid(false, on: day)
+    #expect(record.info.paidAmounts.isEmpty)
+}

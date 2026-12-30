@@ -30,6 +30,7 @@ struct Backup: Codable {
         var paidDays: [String]
         var createdAt: Date?
         var deducted: [String]?
+        var paidAmounts: [String]?
     }
 
     struct NewerVersion: LocalizedError {
@@ -49,7 +50,7 @@ struct Backup: Codable {
             Subscription(id: $0.id, name: $0.name, price: $0.price, currency: $0.currency, idrEstimate: $0.idrEstimate,
                          cycleMonths: $0.cycleMonths, anchor: $0.anchor, methodID: $0.method?.id, category: $0.category,
                          status: $0.statusRaw, trialEnd: $0.trialEnd, notes: $0.notes, cancelURL: $0.cancelURL,
-                         paidDays: $0.paidDays, createdAt: $0.createdAt, deducted: $0.deducted)
+                         paidDays: $0.paidDays, createdAt: $0.createdAt, deducted: $0.deducted, paidAmounts: $0.paidAmounts)
         }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -104,6 +105,7 @@ struct Backup: Codable {
             record.paidDays = sub.paidDays
             record.createdAt = sub.createdAt
             record.deducted = sub.deducted ?? []
+            record.paidAmounts = sub.paidAmounts ?? []
         }
         try context.save()
     }

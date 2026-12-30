@@ -45,6 +45,8 @@ public struct SubscriptionInfo: Hashable, Sendable {
     public var cancelURL: String
     /// Charge dates ticked as paid, as `dayKey` strings.
     public var paidDays: Set<String> = []
+    /// What each ticked day was billed, so a later price change does not rewrite history.
+    public var paidAmounts: [String: Money] = [:]
     /// When it was added here; nil for records older than overdue tracking.
     public var trackedFrom: Date?
 

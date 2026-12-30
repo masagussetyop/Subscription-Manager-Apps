@@ -8,7 +8,7 @@ struct MainView: View {
         NavigationSplitView {
             // Rows are drawn here so the active one gets Apple Music's grey pill, not the accent fill.
             List {
-                ForEach([AppSection.summary, .calendar], id: \.self) { row($0) }
+                ForEach([AppSection.summary, .calendar, .history], id: \.self) { row($0) }
                 Section(state.t("Kelola", "Manage")) {
                     ForEach([AppSection.subscriptions, .methods], id: \.self) { row($0) }
                 }
@@ -30,6 +30,7 @@ struct MainView: View {
                 switch state.section {
                 case .summary: SummaryView()
                 case .calendar: CalendarView()
+                case .history: HistoryView()
                 case .subscriptions: SubscriptionListView()
                 case .methods: PaymentMethodsView()
                 case .settings: SettingsView()

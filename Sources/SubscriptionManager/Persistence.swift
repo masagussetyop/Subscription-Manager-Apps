@@ -52,6 +52,8 @@ import SubscriptionCore
     var paidDays: [String] = []
     /// "day=amount" taken off the balance by each tick, so unticking returns exactly that.
     var deducted: [String] = []
+    /// "day=amount currency" as billed when ticked.
+    var paidAmounts: [String] = []
     var createdAt: Date?
 
     init() { createdAt = Date() }
@@ -63,6 +65,11 @@ import SubscriptionCore
             anchor: anchor, method: method?.info, category: category,
             status: SubStatus(rawValue: statusRaw) ?? .active, trialEnd: trialEnd, notes: notes, cancelURL: cancelURL)
         info.paidDays = Set(paidDays)
+        for entry in paidAmounts {
+            let parts = entry.split(whereSeparator: { $0 == "=" || $0 == " " }).map(String.init)
+            guard parts.count == 3, let amount = Decimal(string: parts[1], locale: Locale(identifier: "en_US_POSIX")) else { continue }
+            info.paidAmounts[parts[0]] = Money(amount: amount, currency: parts[2])
+        }
         info.trackedFrom = createdAt
         return info
     }
@@ -72,6 +79,11 @@ import SubscriptionCore
         let wasPaid = paidDays.contains(key)
         paidDays.removeAll { $0 == key }
         if paid { paidDays.append(key) }
+        if paid != wasPaid {
+            paidAmounts.removeAll { $0.hasPrefix(key + "=") }
+            let money = effectiveMoney(info)
+            if paid { paidAmounts.append("\(key)=\(money.amount) \(money.currency)") }
+        }
         guard paid != wasPaid, let method, let balance = method.balance else { return }
         if paid {
             guard let value = convert(effectiveMoney(info), to: method.balanceCurrency, rates: rates)?.amount else { return }
