@@ -1,0 +1,65 @@
+import Foundation
+
+public struct Charge: Hashable, Sendable {
+    public var sub: SubscriptionInfo
+    public var date: Date
+    public var money: Money
+}
+
+public struct MethodNeed: Hashable, Sendable {
+    public var method: PaymentMethodInfo?
+    public var totals: [String: Decimal]
+    public var firstDate: Date
+    public var names: [String]
+}
+
+/// Every charge between the two days, inclusive, ordered by date then name.
+public func charges(for subs: [SubscriptionInfo], from: Date, through: Date, calendar: Calendar) -> [Charge] {
+    let end = calendar.startOfDay(for: through)
+    var result: [Charge] = []
+    for sub in subs {
+        var cursor = calendar.startOfDay(for: from)
+        while let date = nextChargeDate(for: sub, onOrAfter: cursor, calendar: calendar), date <= end {
+            result.append(Charge(sub: sub, date: date, money: effectiveMoney(sub)))
+            guard let following = calendar.date(byAdding: .day, value: 1, to: date) else { break }
+            cursor = following
+        }
+    }
+    return result.sorted {
+        ($0.date, $0.sub.name.lowercased()) < ($1.date, $1.sub.name.lowercased())
+    }
+}
+
+public func needsByMethod(_ charges: [Charge]) -> [MethodNeed] {
+    var needs: [UUID?: MethodNeed] = [:]
+    for charge in charges {
+        let key = charge.sub.method?.id
+        var need = needs[key] ?? MethodNeed(method: charge.sub.method, totals: [:], firstDate: charge.date, names: [])
+        need.totals[charge.money.currency, default: 0] += charge.money.amount
+        need.firstDate = min(need.firstDate, charge.date)
+        if !need.names.contains(charge.sub.name) { need.names.append(charge.sub.name) }
+        needs[key] = need
+    }
+    return needs.values.sorted {
+        ($0.firstDate, $0.method?.name ?? "") < ($1.firstDate, $1.method?.name ?? "")
+    }
+}
+
+public func yearlyTotals(_ subs: [SubscriptionInfo]) -> [String: Decimal] {
+    var totals: [String: Decimal] = [:]
+    for sub in subs where sub.status == .active || sub.status == .trial {
+        let money = effectiveMoney(sub)
+        let yearly: Decimal
+        switch sub.cycle {
+        case .weekly: yearly = money.amount * 52
+        case .months(let n): yearly = money.amount * 12 / Decimal(max(n, 1))
+        case .yearly: yearly = money.amount
+        }
+        totals[money.currency, default: 0] += yearly
+    }
+    return totals
+}
+
+public func monthlyTotals(_ subs: [SubscriptionInfo]) -> [String: Decimal] {
+    yearlyTotals(subs).mapValues { $0 / 12 }
+}
