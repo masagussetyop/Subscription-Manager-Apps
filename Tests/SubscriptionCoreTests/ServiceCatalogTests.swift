@@ -29,3 +29,13 @@ private func response(_ apps: [(String, String)]) -> Data {
 @Test func catalogNamesAreUniqueAndSluggable() {
     #expect(Set(serviceNames.map(logoSlug)).count == serviceNames.count)
 }
+
+@Test func siblingAppsOfTheSameCompanyAreRejected() {
+    let url = "https://is1-ssl.mzstatic.com/a.png"
+    #expect(logoURL(in: response([("Microsoft Copilot", url)]), for: "Microsoft 365") == nil)
+    #expect(logoURL(in: response([("Adobe Express: Create Anything", url)]), for: "Adobe Creative Cloud") == nil)
+    #expect(logoURL(in: response([("Google Photos", url)]), for: "Google One") == nil)
+    #expect(logoURL(in: response([("Amazon Prime Video", url)]), for: "Prime Video") != nil)
+    #expect(logoURL(in: response([("YouTube", url)]), for: "YouTube Premium") != nil)
+    #expect(logoURL(in: response([("Disney+", url)]), for: "Disney+ Hotstar") != nil)
+}

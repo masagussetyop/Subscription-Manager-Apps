@@ -14,19 +14,21 @@ public func logoSlug(_ name: String) -> String {
         .joined(separator: "-")
 }
 
-/// Icon of the first App Store result whose title carries the service's first word.
+/// Services sold under a different name than their app.
+private let appNames = ["youtube-premium": "youtube", "disney-hotstar": "disney"]
+
+/// Icon of the first App Store result whose title contains the whole service name.
 public func logoURL(in searchResponse: Data, for name: String) -> URL? {
     struct Response: Decodable {
         struct App: Decodable { var trackName: String; var artworkUrl512: String }
         var results: [App]
     }
-    guard let response = try? JSONDecoder().decode(Response.self, from: searchResponse),
-          let word = logoSlug(name).split(separator: "-").first.map(String.init) else { return nil }
+    let slug = logoSlug(name)
+    guard !slug.isEmpty, let response = try? JSONDecoder().decode(Response.self, from: searchResponse) else { return nil }
+    let wanted = "-\(appNames[slug] ?? slug)-"
     for app in response.results {
-        let title = logoSlug(app.trackName).split(separator: "-").map(String.init)
-        let matches = word.count < 3 ? title.first == word : title.joined().contains(word)
-        guard matches, let url = URL(string: app.artworkUrl512), url.scheme == "https",
-              url.host()?.hasSuffix(".mzstatic.com") == true else { continue }
+        guard "-\(logoSlug(app.trackName))-".contains(wanted), let url = URL(string: app.artworkUrl512),
+              url.scheme == "https", url.host()?.hasSuffix(".mzstatic.com") == true else { continue }
         return url
     }
     return nil

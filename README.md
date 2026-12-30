@@ -36,3 +36,7 @@ Pindahkan app ke folder Applications sebelum menyalakan "Buka saat login".
 - Hanya 64 pengingat terdekat yang dijadwalkan; buka app sesekali agar jadwalnya diperbarui.
 - Tidak ada konversi kurs. Untuk mata uang asing, isi perkiraan Rupiah sendiri.
 - App belum dinotarisasi Apple, jadi salinan hasil unduhan akan diperingatkan Gatekeeper. Build dari source untuk menghindarinya.
+
+## Logo
+
+Ikon di `Resources/Logos/` diambil dari App Store dan tetap milik pemilik merek masing-masing. Lisensi MIT tidak berlaku untuk ikon tersebut.
