@@ -53,8 +53,8 @@ struct SettingsView: View {
                 Button(state.t("Ekspor CSV…", "Export CSV…"), action: export)
             }
             Section(state.t("Umum", "General")) {
-                Toggle(state.t("Unduh logo dari App Store (nama layanan dikirim ke Apple)",
-                               "Download logos from the App Store (sends the service name to Apple)"), isOn: $downloadLogos)
+                Toggle(state.t("Unduh logo dari App Store (nama layanan, bank, atau dompet dikirim ke Apple)",
+                               "Download logos from the App Store (sends the service, bank or wallet name to Apple)"), isOn: $downloadLogos)
                 Toggle(state.t("Buka saat login", "Open at login"), isOn: Binding(get: { atLogin }, set: setLogin))
             }
         }

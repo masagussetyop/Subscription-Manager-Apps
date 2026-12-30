@@ -55,8 +55,7 @@ struct SummaryView: View {
                     ForEach(Array(needs.enumerated()), id: \.element.method?.id) { index, need in
                         if index > 0 { Divider() }
                         HStack(spacing: 12) {
-                            Image(systemName: need.method?.kind.icon ?? "questionmark.circle")
-                                .font(.title2).foregroundStyle(.tint).frame(width: 32)
+                            MethodLogo(name: need.method?.name, kind: need.method?.kind)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(need.method?.name ?? state.t("Tanpa metode", "No method")).font(.headline)
                                 Text(state.t("sebelum", "before") + " \(shortDate(need.firstDate, state.language)) · \(need.names.joined(separator: ", "))")

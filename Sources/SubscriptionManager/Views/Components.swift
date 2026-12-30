@@ -58,6 +58,26 @@ struct Card<Content: View>: View {
     }
 }
 
+/// The bank's or wallet's logo when the nickname names one, otherwise an icon for the kind.
+struct MethodLogo: View {
+    let name: String?
+    let kind: MethodKind?
+    var size: CGFloat = 32
+
+    var body: some View {
+        if let brand = name.flatMap(paymentBrand(for:)) {
+            Monogram(name: brand, size: size)
+        } else {
+            Image(systemName: kind?.icon ?? "questionmark.circle")
+                .font(.system(size: size * 0.45))
+                .foregroundStyle(.tint)
+                .frame(width: size, height: size)
+                .background(.quaternary, in: RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
+                .accessibilityHidden(true)
+        }
+    }
+}
+
 extension MethodKind {
     var icon: String {
         switch self {
