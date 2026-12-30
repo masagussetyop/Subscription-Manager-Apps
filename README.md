@@ -1,30 +1,34 @@
 # Subscription Manager
 
-App menu bar macOS untuk mencatat langganan, mengingatkan sebelum ditagih, dan menunjukkan uang yang perlu disiapkan di tiap kartu.
+A macOS menu bar app that tracks your subscriptions, reminds you before you are charged, and shows how much money each card needs.
 
-## Fitur
+## Features
 
-- Pengingat H-7, H-3, H-1, dan di hari tagihan (bisa dipilih), digabung per kartu dan tanggal.
-- Isi saldo per metode bayar (opsional): app memperingatkan kalau tidak cukup untuk 30 hari ke depan, dan saldo berkurang saat tagihan dicentang.
-- Trial yang sudah lewat otomatis jadi aktif.
-- Tombol "Sudah dibayar" langsung di notifikasi.
-- Riwayat pembayaran per bulan, grafik 6 bulan, dan biaya per kategori.
-- Kategori otomatis dari nama layanan, anggaran bulanan, dan pertanyaan berkala "masih dipakai?".
-- Backup dan pulihkan semua data lewat satu file JSON.
-- Tagihan bulan sebelumnya yang belum dicentang tetap muncul sebagai "Terlewat".
-- Kebutuhan per kartu untuk 7 hari ke depan di menu bar.
-- Total per bulan dan per tahun, dalam satu mata uang utama.
-- Kalender bulanan yang menandai tanggal tagihan.
-- Centang tagihan yang sudah dibayar; yang sudah dicentang tidak dihitung lagi dan tidak diingatkan.
-- Mata uang utama bisa dipilih; mata uang lain dikonversi otomatis.
-- Impor dan ekspor CSV (misalnya dari Google Sheet). Contoh: `samples/contoh.csv`.
-- Bahasa Indonesia atau English (Pengaturan > Bahasa).
-- Data disimpan di Mac kamu (`~/Library/Application Support/SubscriptionManager`). Tanpa akun, server, atau telemetry. Nomor kartu tidak pernah diminta.
-- Pilihan layanan umum, atau ketik sendiri. Logo diambil sekali dari App Store: hanya nama layanan, bank, atau dompet digital yang dikirim ke Apple (bukan nama panggilan metode bayarmu), dan bisa dimatikan di Pengaturan.
+- Reminders 7, 3 and 1 days before a charge and on the day itself (your choice), grouped per card and date.
+- A "Mark as paid" button right in the notification.
+- Tick charges you have paid; ticked charges are no longer counted or reminded.
+- Unticked charges from earlier months stay listed as "Overdue".
+- Optional balance per payment method: the app warns when it will not cover the next 30 days, and the balance goes down as you tick charges.
+- What each card needs for the next 7 days, in the menu bar.
+- Monthly and yearly totals in one default currency; other currencies are converted automatically.
+- A monthly calendar marking the billing dates.
+- Payment history per month, a 6-month chart and cost by category.
+- Categories filled in from the service name, a monthly budget, and a periodic "Still using these?" check.
+- Trials become active subscriptions once they end.
+- Pick a common service or type your own.
+- Back up and restore everything as a single JSON file.
+- CSV import and export (from a Google Sheet, for example). Sample: `samples/contoh.csv`.
+- Indonesian or English. The app starts in Indonesian; switch under Pengaturan (Settings) > Bahasa (Language).
+
+## Privacy
+
+- Data stays on your Mac (`~/Library/Application Support/SubscriptionManager`). No account, no server, no telemetry. Card numbers are never asked for.
+- Logos are fetched once from the App Store: only the service, bank or wallet name is sent to Apple, not the nickname of your payment method. You can turn this off in Settings.
+- Exchange rates come from [Frankfurter](https://frankfurter.dev) (European Central Bank reference rates). None of your data is sent, and you can turn this off in Settings.
 
 ## Build
 
-Butuh macOS 14 ke atas dan Xcode (Swift 6).
+Requires macOS 14 or later and Xcode (Swift 6).
 
 ```bash
 swift test
@@ -38,15 +42,15 @@ swift test
 open build/SubscriptionManager.app
 ```
 
-Pindahkan app ke folder Applications sebelum menyalakan "Buka saat login".
+Move the app to your Applications folder before turning on "Open at login".
 
-## Batasan
+## Limitations
 
-- Tidak ada notifikasi saat Mac mati, dan bisa terlewat saat Mac tidur.
-- Hanya 64 pengingat terdekat yang dijadwalkan; buka app sesekali agar jadwalnya diperbarui.
-- Kurs diambil dari [Frankfurter](https://frankfurter.dev) (acuan Bank Sentral Eropa), jadi hasil konversi hanya perkiraan; kurs kartu bisa berbeda. Tidak ada data kamu yang dikirim, dan bisa dimatikan di Pengaturan.
-- App belum dinotarisasi Apple, jadi salinan hasil unduhan akan diperingatkan Gatekeeper. Build dari source untuk menghindarinya.
+- No notifications while the Mac is off, and they can be missed while it sleeps.
+- Only the next 64 reminders are scheduled; open the app now and then to refresh the schedule.
+- Converted amounts are estimates; your card's rate may differ.
+- The app is not notarized by Apple, so Gatekeeper warns about downloaded copies. Build from source to avoid this.
 
-## Logo
+## Logos
 
-Ikon di `Resources/Logos/` diambil dari App Store dan tetap milik pemilik merek masing-masing. Lisensi MIT tidak berlaku untuk ikon tersebut.
+The icons in `Resources/Logos/` come from the App Store and remain the property of their respective owners. The MIT license does not cover them.
