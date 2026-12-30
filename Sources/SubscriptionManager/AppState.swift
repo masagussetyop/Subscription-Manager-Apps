@@ -87,6 +87,30 @@ enum AppSection: String, CaseIterable, Identifiable {
     }
 }
 
+/// A tick box for one charge of one subscription.
+struct PaidToggle: View {
+    let charge: Charge
+    let records: [SubscriptionRecord]
+    @Environment(AppState.self) private var state
+    @Environment(\.modelContext) private var context
+
+    var body: some View {
+        let paid = charge.isPaid(calendar: appCalendar)
+        Button {
+            guard let record = records.first(where: { $0.id == charge.sub.id }) else { return }
+            record.setPaid(!paid, on: charge.date)
+            state.save(context)
+        } label: {
+            Image(systemName: paid ? "checkmark.circle.fill" : "circle")
+                .font(.title3)
+                .foregroundStyle(paid ? Color.green : Color.secondary)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(state.t("Sudah dibayar", "Paid") + ": " + charge.sub.name)
+        .accessibilityAddTraits(paid ? .isSelected : [])
+    }
+}
+
 func upcomingCharges(_ subs: [SubscriptionInfo], today: Date, days: Int) -> [Charge] {
     let end = appCalendar.date(byAdding: .day, value: days, to: today) ?? today
     return charges(for: subs, from: today, through: end, calendar: appCalendar)

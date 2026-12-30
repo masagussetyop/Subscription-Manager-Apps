@@ -10,11 +10,11 @@ struct MenuBarView: View {
     var body: some View {
         let subs = records.map(\.info)
         let today = state.today
-        let week = upcomingCharges(subs, today: today, days: 7)
+        let week = upcomingCharges(subs, today: today, days: 7).filter { !$0.isPaid(calendar: appCalendar) }
         let needs = needsByMethod(week)
         var due: [String: Decimal] = [:]
         for charge in week { due[charge.money.currency, default: 0] += charge.money.amount }
-        let upcoming = upcomingCharges(subs, today: today, days: 400).prefix(5)
+        let upcoming = upcomingCharges(subs, today: today, days: 400).filter { !$0.isPaid(calendar: appCalendar) }.prefix(5)
 
         return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
@@ -37,6 +37,7 @@ struct MenuBarView: View {
                 Text(state.t("Berikutnya", "Upcoming")).font(.subheadline).foregroundStyle(.secondary)
                 ForEach(upcoming, id: \.self) { charge in
                     HStack(spacing: 8) {
+                        PaidToggle(charge: charge, records: records)
                         Monogram(name: charge.sub.name, size: 22)
                         Text(charge.sub.name).lineLimit(1)
                         Text(relativeDue(charge.date, today: today, state.language))

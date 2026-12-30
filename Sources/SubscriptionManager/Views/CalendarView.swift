@@ -140,7 +140,17 @@ struct CalendarView: View {
 
     private func logos(_ charges: [Charge], showing limit: Int) -> some View {
         HStack(spacing: 4) {
-            ForEach(charges.prefix(limit), id: \.self) { Monogram(name: $0.sub.name, size: 22, circle: true) }
+            ForEach(charges.prefix(limit), id: \.self) { charge in
+                Monogram(name: charge.sub.name, size: 22, circle: true)
+                    .overlay(alignment: .bottomTrailing) {
+                        if charge.isPaid(calendar: appCalendar) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 10))
+                                .symbolRenderingMode(.palette)
+                                .foregroundStyle(.white, .green)
+                        }
+                    }
+            }
             if charges.count > limit {
                 Text("+\(charges.count - limit)")
                     .font(.caption2.weight(.semibold))
@@ -166,6 +176,7 @@ struct CalendarView: View {
             }
             ForEach(charges, id: \.self) { charge in
                 HStack(spacing: 10) {
+                    PaidToggle(charge: charge, records: records)
                     Monogram(name: charge.sub.name, size: 28, circle: true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(charge.sub.name)

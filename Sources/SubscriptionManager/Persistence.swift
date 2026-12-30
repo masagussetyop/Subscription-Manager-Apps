@@ -37,15 +37,24 @@ import SubscriptionCore
     var trialEnd: Date?
     var notes: String = ""
     var cancelURL: String = ""
+    var paidDays: [String] = []
 
     init() {}
 
     var info: SubscriptionInfo {
         let cycle: BillingCycle = cycleMonths == 0 ? .weekly : cycleMonths < 0 ? .yearly : .months(cycleMonths)
-        return SubscriptionInfo(
+        var info = SubscriptionInfo(
             id: id, name: name, price: price, currency: currency, idrEstimate: idrEstimate, cycle: cycle,
             anchor: anchor, method: method?.info, category: category,
             status: SubStatus(rawValue: statusRaw) ?? .active, trialEnd: trialEnd, notes: notes, cancelURL: cancelURL)
+        info.paidDays = Set(paidDays)
+        return info
+    }
+
+    func setPaid(_ paid: Bool, on date: Date) {
+        let key = dayKey(date, calendar: appCalendar)
+        paidDays.removeAll { $0 == key }
+        if paid { paidDays.append(key) }
     }
 
     func apply(_ info: SubscriptionInfo, method: PaymentMethodRecord?) {

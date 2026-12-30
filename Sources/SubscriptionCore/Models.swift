@@ -40,6 +40,8 @@ public struct SubscriptionInfo: Hashable, Sendable {
     public var trialEnd: Date?
     public var notes: String
     public var cancelURL: String
+    /// Charge dates ticked as paid, as `dayKey` strings.
+    public var paidDays: Set<String> = []
 
     public init(id: UUID = UUID(), name: String, price: Decimal, currency: String = "IDR",
                 idrEstimate: Decimal? = nil, cycle: BillingCycle = .months(1), anchor: Date,

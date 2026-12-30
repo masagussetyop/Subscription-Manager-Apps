@@ -6,6 +6,16 @@ public struct Charge: Hashable, Sendable {
     public var money: Money
 }
 
+/// Calendar day as text, so a tick survives time zone changes.
+public func dayKey(_ date: Date, calendar: Calendar) -> String {
+    let parts = calendar.dateComponents([.year, .month, .day], from: date)
+    return String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
+}
+
+extension Charge {
+    public func isPaid(calendar: Calendar) -> Bool { sub.paidDays.contains(dayKey(date, calendar: calendar)) }
+}
+
 public struct MethodNeed: Hashable, Sendable {
     public var method: PaymentMethodInfo?
     public var totals: [String: Decimal]

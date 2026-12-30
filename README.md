@@ -8,6 +8,7 @@ App menu bar macOS untuk mencatat langganan, mengingatkan sebelum ditagih, dan m
 - Kebutuhan per kartu untuk 7 hari ke depan di menu bar.
 - Total per bulan dan per tahun, dalam satu mata uang utama.
 - Kalender bulanan yang menandai tanggal tagihan.
+- Centang tagihan yang sudah dibayar; yang sudah dicentang tidak dihitung lagi dan tidak diingatkan.
 - Mata uang utama bisa dipilih; mata uang lain dikonversi otomatis.
 - Impor dan ekspor CSV (misalnya dari Google Sheet). Contoh: `samples/contoh.csv`.
 - Bahasa Indonesia atau English (Pengaturan > Bahasa).

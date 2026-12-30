@@ -8,11 +8,13 @@ struct SummaryView: View {
 
     var body: some View {
         let subs = records.map(\.info)
-        let week = upcomingCharges(subs, today: state.today, days: 7)
+        // Money still to prepare: ticked charges are done.
+        let week = upcomingCharges(subs, today: state.today, days: 7).filter { !$0.isPaid(calendar: appCalendar) }
+        let thisMonth = monthCharges(subs)
         let needs = needsByMethod(week)
         var due: [String: Decimal] = [:]
         for charge in week { due[charge.money.currency, default: 0] += charge.money.amount }
-        let upcoming = Array(upcomingCharges(subs, today: state.today, days: 400).prefix(5))
+        let upcoming = Array(upcomingCharges(subs, today: state.today, days: 400).filter { !$0.isPaid(calendar: appCalendar) }.prefix(5))
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 24) {
@@ -25,6 +27,31 @@ struct SummaryView: View {
 
                 if let note = rateNote(subs) {
                     Text(note).font(.caption).foregroundStyle(.secondary).padding(.top, -16)
+                }
+
+                if !thisMonth.isEmpty {
+                    let open = thisMonth.filter { !$0.isPaid(calendar: appCalendar) }
+                    let remaining = open.reduce(into: [String: Decimal]()) { $0[$1.money.currency, default: 0] += $1.money.amount }
+                    section(state.t("Pembayaran bulan ini", "This month's payments")
+                            + " · \(thisMonth.count - open.count)/\(thisMonth.count) " + state.t("dibayar", "paid")
+                            + (open.isEmpty ? "" : " · " + state.t("sisa", "left") + " \(state.total(remaining))")) {
+                        ForEach(Array(thisMonth.enumerated()), id: \.offset) { index, charge in
+                            if index > 0 { Divider() }
+                            let paid = charge.isPaid(calendar: appCalendar)
+                            HStack(spacing: 12) {
+                                PaidToggle(charge: charge, records: records)
+                                Monogram(name: charge.sub.name)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(charge.sub.name).strikethrough(paid)
+                                    Text(shortDate(charge.date, state.language) + " · " + (charge.sub.method?.name ?? state.t("Tanpa metode", "No method")))
+                                        .font(.subheadline).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text(formatMoney(charge.money)).monospacedDigit()
+                            }
+                            .opacity(paid ? 0.55 : 1)
+                        }
+                    }
                 }
 
                 section(state.t("Perlu disiapkan per kartu", "To set aside per card")) {
@@ -76,6 +103,12 @@ struct SummaryView: View {
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
         }
+    }
+
+    private func monthCharges(_ subs: [SubscriptionInfo]) -> [Charge] {
+        guard let month = appCalendar.dateInterval(of: .month, for: state.today),
+              let last = appCalendar.date(byAdding: .day, value: -1, to: month.end) else { return [] }
+        return charges(for: subs, from: month.start, through: last, calendar: appCalendar)
     }
 
     private func metric(_ title: String, _ value: String, _ icon: String) -> some View {

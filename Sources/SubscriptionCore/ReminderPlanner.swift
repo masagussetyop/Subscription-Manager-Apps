@@ -16,7 +16,7 @@ public func planReminders(_ subs: [SubscriptionInfo], now: Date, offsets: [Int] 
 
     struct Key: Hashable { var method: UUID?; var date: Date }
     var groups: [Key: [Charge]] = [:]
-    for charge in charges(for: subs, from: now, through: horizon, calendar: calendar) {
+    for charge in charges(for: subs, from: now, through: horizon, calendar: calendar) where !charge.isPaid(calendar: calendar) {
         groups[Key(method: charge.sub.method?.id, date: charge.date), default: []].append(charge)
     }
 
