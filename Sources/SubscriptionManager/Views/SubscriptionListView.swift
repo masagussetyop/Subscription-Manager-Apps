@@ -15,19 +15,8 @@ struct SubscriptionListView: View {
     @State private var deleting: SubscriptionRecord?
 
     var body: some View {
-        List(visible) { record in
-            row(record)
-                .contentShape(Rectangle())
-                .onTapGesture(count: 2) { editing = record }
-                .contextMenu { actions(record) }
-        }
-        .listStyle(.inset(alternatesRowBackgrounds: true))
-        .overlay {
-            if records.isEmpty {
-                ContentUnavailableView(state.t("Belum ada langganan", "No subscriptions yet"), systemImage: "creditcard",
-                                       description: Text(state.t("Tekan + untuk menambah, atau impor CSV di Pengaturan.", "Press + to add one, or import a CSV in Settings.")))
-            }
-        }
+        // Not a List: on macOS its table gives a newly inserted row the default height until scrolled.
+        content
         .searchable(text: $search, prompt: state.t("Cari", "Search"))
         .toolbar {
             Picker(state.t("Status", "Status"), selection: $filter) {
@@ -50,6 +39,41 @@ struct SubscriptionListView: View {
                 deleting = nil
             }
             Button(state.t("Batal", "Cancel"), role: .cancel) { deleting = nil }
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        let shown = visible
+        if records.isEmpty {
+            ContentUnavailableView {
+                Label(state.t("Belum ada langganan", "No subscriptions yet"), systemImage: "creditcard")
+            } description: {
+                Text(state.t("Tambah satu, atau impor CSV di Pengaturan.", "Add one, or import a CSV in Settings."))
+            } actions: {
+                Button(state.t("Tambah langganan", "Add subscription")) { state.addingNew = true }
+                    .buttonStyle(.borderedProminent)
+            }
+        } else if shown.isEmpty {
+            ContentUnavailableView(state.t("Tidak ada yang cocok", "Nothing matches"), systemImage: "magnifyingglass",
+                                   description: Text(state.t("Ubah pencarian atau filter status.", "Change the search or status filter.")))
+        } else {
+            ScrollView {
+                Card {
+                    VStack(spacing: 0) {
+                        ForEach(shown) { record in
+                            if record.id != shown.first?.id { Divider().padding(.leading, 48) }
+                            row(record)
+                                .contentShape(Rectangle())
+                                .onTapGesture(count: 2) { editing = record }
+                                .contextMenu { actions(record) }
+                        }
+                    }
+                    .padding(.vertical, -10)
+                }
+                .padding(20)
+                .frame(maxWidth: 760)
+                .frame(maxWidth: .infinity)
+            }
         }
     }
 
@@ -84,7 +108,7 @@ struct SubscriptionListView: View {
                 .fixedSize()
                 .accessibilityLabel(state.t("Aksi", "Actions"))
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 10)
         .opacity(info.status == .paused || info.status == .cancelled ? 0.55 : 1)
     }
 
