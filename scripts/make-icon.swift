@@ -15,39 +15,34 @@ func rgb(_ hex: Int) -> NSColor {
 func rounded(_ rect: NSRect, _ radius: Double) -> NSBezierPath { NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius) }
 
 // Apple's icon grid: an 824pt tile centred on the 1024pt canvas.
-NSGradient(starting: rgb(0x5B5CF0), ending: rgb(0x1E9BF0))!.draw(in: rounded(NSRect(x: 100, y: 100, width: 824, height: 824), 185), angle: -70)
+let tile = NSRect(x: 100, y: 100, width: 824, height: 824)
+rounded(tile, 220).addClip()
+rgb(0xF6F7F8).setFill()
+tile.fill()
 
-// Calendar page.
-let page = NSRect(x: 252, y: 272, width: 520, height: 480)
-NSColor.white.setFill()
-rounded(page, 70).fill()
-NSGraphicsContext.saveGraphicsState()
-rounded(page, 70).addClip()
-rgb(0xFF5A52).setFill()
-NSRect(x: page.minX, y: page.maxY - 120, width: page.width, height: 120).fill()
-NSGraphicsContext.restoreGraphicsState()
-
-// Days.
-rgb(0xD5D9E6).setFill()
-for row in 0..<3 {
-    for column in 0..<4 {
-        rounded(NSRect(x: 307 + Double(column) * 112, y: 524 - Double(row) * 92, width: 74, height: 58), 16).fill()
-    }
+/// A card filling the tile up to a slanted top edge; `left` and `right` are its height on each side.
+func card(left: Double, right: Double, color: Int) {
+    let path = NSBezierPath()
+    path.move(to: NSPoint(x: tile.minX, y: tile.minY))
+    path.appendArc(from: NSPoint(x: tile.minX, y: tile.minY + left), to: NSPoint(x: tile.maxX, y: tile.minY + right), radius: 175)
+    path.appendArc(from: NSPoint(x: tile.maxX, y: tile.minY + right), to: NSPoint(x: tile.maxX, y: tile.minY), radius: 175)
+    path.line(to: NSPoint(x: tile.maxX, y: tile.minY))
+    path.close()
+    rgb(color).setFill()
+    path.fill()
 }
 
-// Paid tick.
-let badge = NSRect(x: 560, y: 196, width: 280, height: 280)
-NSColor.white.setFill()
-NSBezierPath(ovalIn: badge.insetBy(dx: -22, dy: -22)).fill()
-rgb(0x2FBF5B).setFill()
-NSBezierPath(ovalIn: badge).fill()
+card(left: 670, right: 600, color: 0x5890FF)
+card(left: 360, right: 430, color: 0x4267B2)
+
+// Paid tick on the front card.
 let tick = NSBezierPath()
-tick.move(to: NSPoint(x: 628, y: 338))
-tick.line(to: NSPoint(x: 680, y: 286))
-tick.line(to: NSPoint(x: 774, y: 388))
-tick.lineWidth = 40
+tick.move(to: NSPoint(x: 223, y: 277))
+tick.line(to: NSPoint(x: 294, y: 207))
+tick.line(to: NSPoint(x: 433, y: 346))
+tick.lineWidth = 48
 tick.lineCapStyle = .round
-tick.lineJoinStyle = .round
+tick.lineJoinStyle = .miter
 NSColor.white.setStroke()
 tick.stroke()
 
