@@ -21,7 +21,7 @@ enum AppSection: String, CaseIterable, Identifiable {
     }
     var icon: String {
         switch self {
-        case .summary: "chart.bar"
+        case .summary: "square.grid.2x2"
         case .subscriptions: "list.bullet"
         case .methods: "creditcard"
         case .settings: "gearshape"

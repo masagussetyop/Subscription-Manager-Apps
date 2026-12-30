@@ -6,11 +6,15 @@ struct MainView: View {
     var body: some View {
         @Bindable var state = state
         NavigationSplitView {
-            List(AppSection.allCases, selection: Binding(get: { state.section },
-                                                     set: { state.section = $0 ?? .summary })) { section in
-                Label(section.title(state.language), systemImage: section.icon).tag(section)
+            List(selection: Binding(get: { state.section }, set: { state.section = $0 ?? .summary })) {
+                ForEach(AppSection.allCases, id: \.self) { section in
+                    Label(section.title(state.language), systemImage: section.icon)
+                        .padding(.vertical, 3)
+                        .tag(section)
+                }
             }
-            .navigationSplitViewColumnWidth(min: 170, ideal: 190)
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 190, ideal: 215, max: 280)
         } detail: {
             VStack(spacing: 0) {
                 if state.scheduler.denied {
