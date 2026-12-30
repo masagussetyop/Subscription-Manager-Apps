@@ -6,15 +6,16 @@ struct MainView: View {
     var body: some View {
         @Bindable var state = state
         NavigationSplitView {
-            List(selection: Binding(get: { state.section }, set: { state.section = $0 ?? .summary })) {
-                ForEach(AppSection.allCases, id: \.self) { section in
-                    Label(section.title(state.language), systemImage: section.icon)
-                        .padding(.vertical, 3)
-                        .tag(section)
+            // Rows are drawn here so the active one gets Apple Music's grey pill, not the accent fill.
+            List {
+                ForEach([AppSection.summary, .calendar], id: \.self) { row($0) }
+                Section(state.t("Kelola", "Manage")) {
+                    ForEach([AppSection.subscriptions, .methods], id: \.self) { row($0) }
                 }
+                Section(state.t("Aplikasi", "App")) { row(.settings) }
             }
             .listStyle(.sidebar)
-            .navigationSplitViewColumnWidth(min: 190, ideal: 215, max: 280)
+            .navigationSplitViewColumnWidth(min: 220, ideal: 235, max: 300)
         } detail: {
             VStack(spacing: 0) {
                 if state.scheduler.denied {
@@ -46,5 +47,32 @@ struct MainView: View {
         } message: {
             Text(state.errorMessage ?? "")
         }
+    }
+
+    private func row(_ section: AppSection) -> some View {
+        let active = state.section == section
+        let number = (AppSection.allCases.firstIndex(of: section) ?? 0) + 1
+        return Button {
+            state.section = section
+        } label: {
+            HStack(spacing: 9) {
+                Image(systemName: section.icon)
+                    .font(.system(size: 15))
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 22)
+                Text(section.title(state.language))
+                    .fontWeight(active ? .semibold : .regular)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 32)
+            .background(active ? Color.primary.opacity(0.12) : Color.clear,
+                        in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(KeyEquivalent(Character("\(number)")), modifiers: .command)
+        .listRowInsets(EdgeInsets())
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 }
