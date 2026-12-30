@@ -31,25 +31,17 @@ struct SummaryView: View {
 
                 if !thisMonth.isEmpty {
                     let open = thisMonth.filter { !$0.isPaid(calendar: appCalendar) }
+                    let done = thisMonth.filter { $0.isPaid(calendar: appCalendar) }
                     let remaining = open.reduce(into: [String: Decimal]()) { $0[$1.money.currency, default: 0] += $1.money.amount }
-                    section(state.t("Pembayaran bulan ini", "This month's payments")
-                            + " · \(thisMonth.count - open.count)/\(thisMonth.count) " + state.t("dibayar", "paid")
-                            + (open.isEmpty ? "" : " · " + state.t("sisa", "left") + " \(state.total(remaining))")) {
-                        ForEach(Array(thisMonth.enumerated()), id: \.offset) { index, charge in
-                            if index > 0 { Divider() }
-                            let paid = charge.isPaid(calendar: appCalendar)
-                            HStack(spacing: 12) {
-                                PaidToggle(charge: charge, records: records)
-                                Monogram(name: charge.sub.name)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(charge.sub.name).strikethrough(paid)
-                                    Text(shortDate(charge.date, state.language) + " · " + (charge.sub.method?.name ?? state.t("Tanpa metode", "No method")))
-                                        .font(.subheadline).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Text(formatMoney(charge.money)).monospacedDigit()
-                            }
-                            .opacity(paid ? 0.55 : 1)
+                    if !open.isEmpty {
+                        section(state.t("Belum dibayar bulan ini", "Unpaid this month")
+                                + " · \(open.count) · \(state.total(remaining))") {
+                            paymentRows(open)
+                        }
+                    }
+                    if !done.isEmpty {
+                        section(state.t("Sudah dibayar", "Paid") + " · \(done.count)/\(thisMonth.count)") {
+                            paymentRows(done)
                         }
                     }
                 }
@@ -102,6 +94,25 @@ struct SummaryView: View {
             .padding(20)
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
+        }
+    }
+
+    private func paymentRows(_ list: [Charge]) -> some View {
+        ForEach(Array(list.enumerated()), id: \.element) { index, charge in
+            if index > 0 { Divider() }
+            let paid = charge.isPaid(calendar: appCalendar)
+            HStack(spacing: 12) {
+                PaidToggle(charge: charge, records: records)
+                Monogram(name: charge.sub.name)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(charge.sub.name).strikethrough(paid)
+                    Text(shortDate(charge.date, state.language) + " · " + (charge.sub.method?.name ?? state.t("Tanpa metode", "No method")))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Text(formatMoney(charge.money)).monospacedDigit()
+            }
+            .opacity(paid ? 0.55 : 1)
         }
     }
 

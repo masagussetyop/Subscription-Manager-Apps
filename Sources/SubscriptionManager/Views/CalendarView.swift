@@ -174,7 +174,7 @@ struct CalendarView: View {
             if charges.isEmpty {
                 Text(state.t("Tidak ada tagihan", "Nothing billed")).foregroundStyle(.secondary)
             }
-            ForEach(charges, id: \.self) { charge in
+            ForEach(charges.filter { !$0.isPaid(calendar: appCalendar) } + charges.filter { $0.isPaid(calendar: appCalendar) }, id: \.self) { charge in
                 HStack(spacing: 10) {
                     PaidToggle(charge: charge, records: records)
                     Monogram(name: charge.sub.name, size: 28, circle: true)
