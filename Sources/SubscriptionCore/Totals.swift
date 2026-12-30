@@ -40,6 +40,18 @@ public func charges(for subs: [SubscriptionInfo], from: Date, through: Date, cal
     }
 }
 
+/// Unticked charges from earlier months. `since` is when tracking began, so old history is not a debt.
+public func overdueCharges(for subs: [SubscriptionInfo], since: Date, today: Date, calendar: Calendar) -> [Charge] {
+    guard let month = calendar.dateInterval(of: .month, for: today),
+          let last = calendar.date(byAdding: .day, value: -1, to: month.start) else { return [] }
+    let due = subs.flatMap { sub in
+        let added = sub.trackedFrom.flatMap { calendar.dateInterval(of: .month, for: $0)?.start } ?? since
+        return charges(for: [sub], from: max(since, added), through: last, calendar: calendar)
+    }
+    return due.filter { !$0.isPaid(calendar: calendar) }
+        .sorted { ($0.date, $0.sub.name.lowercased()) < ($1.date, $1.sub.name.lowercased()) }
+}
+
 public func needsByMethod(_ charges: [Charge]) -> [MethodNeed] {
     var needs: [UUID?: MethodNeed] = [:]
     for charge in charges {

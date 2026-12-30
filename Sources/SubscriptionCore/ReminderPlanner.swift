@@ -8,7 +8,7 @@ public struct Reminder: Hashable, Sendable {
 }
 
 /// One reminder per payment method, charge date and offset; only the nearest `limit` are returned.
-public func planReminders(_ subs: [SubscriptionInfo], now: Date, offsets: [Int] = [7, 3, 1],
+public func planReminders(_ subs: [SubscriptionInfo], now: Date, offsets: [Int] = [7, 3, 1, 0],
                           hour: Int = 9, limit: Int = 64,
                           language: Language = .id, calendar: Calendar) -> [Reminder] {
     guard let horizon = calendar.date(byAdding: .day, value: 400, to: now) else { return [] }
@@ -37,7 +37,6 @@ public func planReminders(_ subs: [SubscriptionInfo], now: Date, offsets: [Int] 
         let method = sorted[0].sub.method?.name ?? language.pick("Tanpa metode", "No method")
         let names = sorted.map(\.sub.name).joined(separator: ", ")
         let amount = formatTotals(totals), due = dayFormat.string(from: key.date)
-        let body = "\(method): " + language.pick("siapkan \(amount) sebelum \(due)", "set aside \(amount) before \(due)") + " (\(names))"
         let parts = calendar.dateComponents([.year, .month, .day], from: key.date)
         let stamp = String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
 
@@ -48,10 +47,15 @@ public func planReminders(_ subs: [SubscriptionInfo], now: Date, offsets: [Int] 
             reminders.append(Reminder(
                 id: "\(key.method?.uuidString ?? "none")|\(stamp)|\(offset)",
                 fireDate: fire,
-                title: endsTrial
-                    ? language.pick("Trial berakhir H-\(offset)", "Trial ends in \(offset) day\(offset == 1 ? "" : "s")")
-                    : language.pick("Tagihan H-\(offset)", "Due in \(offset) day\(offset == 1 ? "" : "s")"),
-                body: body))
+                title: offset == 0
+                    ? (endsTrial ? language.pick("Trial berakhir hari ini", "Trial ends today")
+                                 : language.pick("Tagihan hari ini", "Due today"))
+                    : (endsTrial
+                        ? language.pick("Trial berakhir H-\(offset)", "Trial ends in \(offset) day\(offset == 1 ? "" : "s")")
+                        : language.pick("Tagihan H-\(offset)", "Due in \(offset) day\(offset == 1 ? "" : "s")")),
+                body: "\(method): " + (offset == 0
+                    ? language.pick("bayar \(amount) hari ini", "pay \(amount) today")
+                    : language.pick("siapkan \(amount) sebelum \(due)", "set aside \(amount) before \(due)")) + " (\(names))"))
         }
     }
     return Array(reminders.sorted { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }.prefix(limit))

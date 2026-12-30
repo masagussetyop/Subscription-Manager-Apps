@@ -32,6 +32,21 @@ struct MenuBarView: View {
                     Text(state.total(need.totals)).monospacedDigit()
                 }
             }
+            let missed = state.overdue(subs)
+            if !missed.isEmpty {
+                Divider()
+                Text(state.t("Terlewat", "Overdue") + " (\(missed.count))").font(.subheadline).foregroundStyle(.red)
+                ForEach(missed.prefix(5), id: \.self) { charge in
+                    HStack(spacing: 8) {
+                        PaidToggle(charge: charge, records: records)
+                        Monogram(name: charge.sub.name, size: 22)
+                        Text(charge.sub.name).lineLimit(1)
+                        Text(shortDate(charge.date, state.language)).font(.caption).foregroundStyle(.secondary)
+                        Spacer()
+                        Text(formatMoney(charge.money)).monospacedDigit()
+                    }
+                }
+            }
             if !upcoming.isEmpty {
                 Divider()
                 Text(state.t("Berikutnya", "Upcoming")).font(.subheadline).foregroundStyle(.secondary)

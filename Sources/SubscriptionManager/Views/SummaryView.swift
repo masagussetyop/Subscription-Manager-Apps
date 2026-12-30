@@ -29,6 +29,13 @@ struct SummaryView: View {
                     Text(note).font(.caption).foregroundStyle(.secondary).padding(.top, -16)
                 }
 
+                let missed = state.overdue(subs)
+                if !missed.isEmpty {
+                    let owed = missed.reduce(into: [String: Decimal]()) { $0[$1.money.currency, default: 0] += $1.money.amount }
+                    section(state.t("Terlewat", "Overdue") + " · \(missed.count) · \(state.total(owed))") {
+                        paymentRows(missed)
+                    }
+                }
                 if !thisMonth.isEmpty {
                     let open = thisMonth.filter { !$0.isPaid(calendar: appCalendar) }
                     let done = thisMonth.filter { $0.isPaid(calendar: appCalendar) }
@@ -100,13 +107,15 @@ struct SummaryView: View {
         ForEach(Array(list.enumerated()), id: \.element) { index, charge in
             if index > 0 { Divider() }
             let paid = charge.isPaid(calendar: appCalendar)
+            let late = !paid && charge.date < appCalendar.startOfDay(for: state.today)
             HStack(spacing: 12) {
                 PaidToggle(charge: charge, records: records)
                 Monogram(name: charge.sub.name)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(charge.sub.name).strikethrough(paid)
-                    Text(shortDate(charge.date, state.language) + " · " + (charge.sub.method?.name ?? state.t("Tanpa metode", "No method")))
-                        .font(.subheadline).foregroundStyle(.secondary)
+                    Text(shortDate(charge.date, state.language) + " · " + (charge.sub.method?.name ?? state.t("Tanpa metode", "No method"))
+                         + (late ? " · " + state.t("terlewat", "overdue") : ""))
+                        .font(.subheadline).foregroundStyle(late ? Color.red : Color.secondary)
                 }
                 Spacer()
                 Text(formatMoney(charge.money)).monospacedDigit()

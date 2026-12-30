@@ -19,6 +19,9 @@ import SubscriptionCore
     try container.mainContext.save()
     var read = record.info
     read.id = info.id
+    // Stamped by the record when it is added, not something an edit carries.
+    #expect(read.trackedFrom != nil)
+    read.trackedFrom = nil
     #expect(read == info)
 }
 

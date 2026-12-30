@@ -4,7 +4,8 @@ App menu bar macOS untuk mencatat langganan, mengingatkan sebelum ditagih, dan m
 
 ## Fitur
 
-- Pengingat H-7, H-3, dan H-1, digabung per kartu dan tanggal.
+- Pengingat H-7, H-3, H-1, dan di hari tagihan (bisa dipilih), digabung per kartu dan tanggal.
+- Tagihan bulan sebelumnya yang belum dicentang tetap muncul sebagai "Terlewat".
 - Kebutuhan per kartu untuk 7 hari ke depan di menu bar.
 - Total per bulan dan per tahun, dalam satu mata uang utama.
 - Kalender bulanan yang menandai tanggal tagihan.

@@ -49,6 +49,18 @@ enum AppSection: String, CaseIterable, Identifiable {
         didSet { UserDefaults.standard.set(currency, forKey: "currency") }
     }
 
+    /// Unpaid charges count as missed only from the month this was first used.
+    let trackingSince: Date = {
+        if let saved = UserDefaults.standard.object(forKey: "trackingSince") as? Date { return saved }
+        let start = appCalendar.dateInterval(of: .month, for: Date())?.start ?? Date()
+        UserDefaults.standard.set(start, forKey: "trackingSince")
+        return start
+    }()
+
+    func overdue(_ subs: [SubscriptionInfo]) -> [Charge] {
+        overdueCharges(for: subs, since: trackingSince, today: today, calendar: appCalendar)
+    }
+
     func converted(_ totals: [String: Decimal]) -> [String: Decimal] {
         convertedTotals(totals, to: currency, rates: rates.rates)
     }
@@ -80,7 +92,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         do {
             let subs = try context.fetch(FetchDescriptor<SubscriptionRecord>()).map(\.info)
             let hour = UserDefaults.standard.object(forKey: "reminderHour") as? Int ?? 9
-            scheduler.reschedule(subs, hour: hour, language: language)
+            scheduler.reschedule(subs, offsets: reminderOffsets(), hour: hour, language: language)
         } catch {
             errorMessage = t("Gagal membaca data", "Could not read data") + ": \(error.localizedDescription)"
         }
@@ -109,6 +121,13 @@ struct PaidToggle: View {
         .accessibilityLabel(state.t("Sudah dibayar", "Paid") + ": " + charge.sub.name)
         .accessibilityAddTraits(paid ? .isSelected : [])
     }
+}
+
+/// Days before a charge to send a reminder; 0 is the day itself.
+let reminderChoices = [7, 3, 1, 0]
+
+func reminderOffsets() -> [Int] {
+    UserDefaults.standard.array(forKey: "reminderOffsets") as? [Int] ?? reminderChoices
 }
 
 func upcomingCharges(_ subs: [SubscriptionInfo], today: Date, days: Int) -> [Charge] {

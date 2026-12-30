@@ -10,6 +10,7 @@ struct SettingsView: View {
     @AppStorage("reminderHour") private var hour = 9
     @AppStorage("downloadLogos") private var downloadLogos = true
     @AppStorage("autoRates") private var autoRates = true
+    @State private var offsets = Set(reminderOffsets())
     @State private var atLogin = SMAppService.mainApp.status == .enabled
     @State private var choosingFile = false
     @State private var imported: CSVFile?
@@ -31,11 +32,24 @@ struct SettingsView: View {
             }
 
             Section(state.t("Pengingat", "Reminders")) {
+                LabeledContent {
+                    HStack(spacing: 14) {
+                        ForEach(reminderChoices, id: \.self) { days in
+                            Toggle(days == 0 ? state.t("Hari H", "Same day") : state.t("H-\(days)", "\(days)d before"), isOn: Binding(
+                                get: { offsets.contains(days) },
+                                set: { if $0 { offsets.insert(days) } else { offsets.remove(days) } }))
+                                .toggleStyle(.checkbox)
+                        }
+                    }
+                } label: {
+                    Text(state.t("Kapan diingatkan", "When to remind"))
+                    Text(offsets.isEmpty ? state.t("Tidak ada pengingat.", "No reminders.")
+                                         : state.t("Sebelum dan saat tagihan.", "Before and on the charge date."))
+                }
                 Picker(selection: $hour) {
                     ForEach(0..<24, id: \.self) { Text(String(format: "%02d.00", $0)).tag($0) }
                 } label: {
                     Text(state.t("Jam pengingat", "Reminder time"))
-                    Text(state.t("Dikirim 7, 3, dan 1 hari sebelum tagihan.", "Sent 7, 3 and 1 day before a charge."))
                 }
                 LabeledContent {
                     Button(state.t("Kirim", "Send")) { state.scheduler.sendTest(language: state.language) }
@@ -96,6 +110,10 @@ struct SettingsView: View {
         .frame(maxWidth: 720)
         .frame(maxWidth: .infinity)
         .onChange(of: hour) { state.reschedule(context) }
+        .onChange(of: offsets) {
+            UserDefaults.standard.set(offsets.sorted(by: >), forKey: "reminderOffsets")
+            state.reschedule(context)
+        }
         .onChange(of: autoRates) { Task { await state.rates.refresh() } }
         .onChange(of: state.language) { state.reschedule(context) }
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.commaSeparatedText, .plainText], onCompletion: load)

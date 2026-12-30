@@ -38,8 +38,9 @@ import SubscriptionCore
     var notes: String = ""
     var cancelURL: String = ""
     var paidDays: [String] = []
+    var createdAt: Date?
 
-    init() {}
+    init() { createdAt = Date() }
 
     var info: SubscriptionInfo {
         let cycle: BillingCycle = cycleMonths == 0 ? .weekly : cycleMonths < 0 ? .yearly : .months(cycleMonths)
@@ -48,6 +49,7 @@ import SubscriptionCore
             anchor: anchor, method: method?.info, category: category,
             status: SubStatus(rawValue: statusRaw) ?? .active, trialEnd: trialEnd, notes: notes, cancelURL: cancelURL)
         info.paidDays = Set(paidDays)
+        info.trackedFrom = createdAt
         return info
     }
 
