@@ -50,11 +50,13 @@ struct SubscriptionManagerApp: App {
         .modelContainer(container)
         .defaultSize(width: 1200, height: 780)
 
-        MenuBarExtra("Subscription Manager", systemImage: "creditcard") {
+        MenuBarExtra {
             MenuBarView()
                 .environment(state)
                 .environment(\.locale, state.language.locale)
                 .modelContainer(container)
+        } label: {
+            Image(nsImage: menuBarIcon)
         }
         .menuBarExtraStyle(.window)
     }
