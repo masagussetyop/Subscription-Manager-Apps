@@ -25,8 +25,47 @@ struct SubscriptionForm: View {
     }
 
     var body: some View {
+        VStack(spacing: 0) {
+            header
+            form
+        }
+        .frame(width: 480, height: 560)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button(state.t("Batal", "Cancel")) { dismiss() } }
+            ToolbarItem(placement: .confirmationAction) {
+                Button(state.t("Simpan", "Save"), action: save).disabled(draft.build() == nil)
+            }
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            // Only catalogue names here: a typed name would be searched on every keystroke.
+            if serviceNames.contains(service) {
+                Monogram(name: service, size: 44)
+            } else {
+                Image(systemName: "plus.app").font(.system(size: 36)).foregroundStyle(.secondary).frame(width: 44, height: 44)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(record == nil ? state.t("Langganan baru", "New subscription") : state.t("Ubah langganan", "Edit subscription"))
+                    .font(.title2.weight(.semibold))
+                Text(summary).font(.subheadline).foregroundStyle(.secondary)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 20)
+        .padding(.bottom, 4)
+    }
+
+    private var summary: String {
+        guard let info = draft.build() else { return state.t("Isi layanan dan harga", "Choose a service and a price") }
+        return "\(info.name) · \(formatMoney(Money(amount: info.price, currency: info.currency))) · \(info.cycle.label(state.language))"
+    }
+
+    private var form: some View {
         Form {
-            Section(record == nil ? state.t("Langganan baru", "New subscription") : state.t("Ubah langganan", "Edit subscription")) {
+            Section {
                 Picker(state.t("Layanan", "Service"), selection: $service) {
                     Text(state.t("Pilih…", "Choose…")).tag("")
                     ForEach(serviceNames, id: \.self) { Text($0).tag($0) }
@@ -35,50 +74,56 @@ struct SubscriptionForm: View {
                 }
                 .onChange(of: service) { draft.name = service == Self.other ? "" : service }
                 if service == Self.other {
-                    TextField(state.t("Nama", "Name"), text: $draft.name)
+                    TextField(state.t("Nama", "Name"), text: $draft.name, prompt: Text(state.t("Nama layanan", "Service name")))
                 }
-                TextField(state.t("Harga", "Price"), text: $draft.priceText)
                 Picker(state.t("Mata uang", "Currency"), selection: $draft.currency) {
                     ForEach(currencies, id: \.self) { Text($0) }
-            }
-            if draft.currency != "IDR" {
-                TextField(state.t("Perkiraan dalam Rp (opsional)", "Estimate in Rp (optional)"), text: $draft.estimateText)
-            }
+                }
+                .onChange(of: draft.currency) { old, new in
+                    draft.priceText = convertPriceInput(draft.priceText, from: old, to: new)
+                }
+                TextField(state.t("Harga", "Price") + " (\(draft.currency))", text: $draft.priceText, prompt: Text("0"))
+                    .monospacedDigit()
+                    .onChange(of: draft.priceText) { _, new in
+                        let formatted = formatPriceInput(new, currency: draft.currency)
+                        if formatted != new { draft.priceText = formatted }
+                    }
+                if draft.currency != "IDR" {
+                    TextField(state.t("Perkiraan Rp (opsional)", "Estimate in Rp (optional)"), text: $draft.estimateText, prompt: Text("0"))
+                        .monospacedDigit()
+                        .onChange(of: draft.estimateText) { _, new in
+                            let formatted = formatPriceInput(new, currency: "IDR")
+                            if formatted != new { draft.estimateText = formatted }
+                        }
+                }
             }
             Section(state.t("Penagihan", "Billing")) {
                 Picker(state.t("Siklus", "Cycle"), selection: $draft.cycle) {
                     ForEach(cycles, id: \.self) { Text($0.label(state.language)).tag($0) }
+                }
+                Picker(state.t("Status", "Status"), selection: $draft.status) {
+                    ForEach(SubStatus.allCases, id: \.self) { Text($0.label(state.language)) }
+                }
+                if draft.status == .trial {
+                    DatePicker(state.t("Trial berakhir", "Trial ends"), selection: $draft.trialEnd, displayedComponents: .date)
+                } else {
+                    DatePicker(state.t("Tanggal tagih", "Billing date"), selection: $draft.anchor, displayedComponents: .date)
+                }
+                Picker(state.t("Metode bayar", "Payment method"), selection: $methodID) {
+                    Text(state.t("Tanpa metode", "No method")).tag(UUID?.none)
+                    ForEach(methods) { Text($0.name).tag(UUID?.some($0.id)) }
+                }
+                if methodID == nil {
+                    TextField(state.t("Metode baru", "New method"), text: $newMethod, prompt: Text("BCA Debit"))
+                }
             }
-            Picker(state.t("Status", "Status"), selection: $draft.status) {
-                ForEach(SubStatus.allCases, id: \.self) { Text($0.label(state.language)) }
-            }
-            if draft.status == .trial {
-                DatePicker(state.t("Trial berakhir", "Trial ends"), selection: $draft.trialEnd, displayedComponents: .date)
-            } else {
-                DatePicker(state.t("Tanggal tagih", "Billing date"), selection: $draft.anchor, displayedComponents: .date)
-            }
-            Picker(state.t("Metode bayar", "Payment method"), selection: $methodID) {
-                Text(state.t("Tanpa metode", "No method")).tag(UUID?.none)
-                ForEach(methods) { Text($0.name).tag(UUID?.some($0.id)) }
-            }
-            if methodID == nil {
-                TextField(state.t("Atau metode baru (mis. BCA Debit)", "Or a new method (e.g. BCA Debit)"), text: $newMethod)
-            }
-            }
-            Section(state.t("Lainnya", "Other")) {
-                TextField(state.t("Kategori", "Category"), text: $draft.category)
-                TextField(state.t("Link untuk berhenti", "Cancellation link"), text: $draft.cancelURL)
+            Section(state.t("Opsional", "Optional")) {
+                TextField(state.t("Kategori", "Category"), text: $draft.category, prompt: Text(state.t("Hiburan", "Entertainment")))
+                TextField(state.t("Link untuk berhenti", "Cancellation link"), text: $draft.cancelURL, prompt: Text("https://"))
                 TextField(state.t("Catatan", "Notes"), text: $draft.notes, axis: .vertical)
             }
         }
         .formStyle(.grouped)
-        .frame(width: 460, height: 560)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button(state.t("Batal", "Cancel")) { dismiss() } }
-            ToolbarItem(placement: .confirmationAction) {
-                Button(state.t("Simpan", "Save"), action: save).disabled(draft.build() == nil)
-            }
-        }
     }
 
     private var currencies: [String] {

@@ -19,9 +19,9 @@ struct SubscriptionDraft {
 
     init(_ info: SubscriptionInfo) {
         name = info.name
-        priceText = amountText(info.price).replacingOccurrences(of: ".", with: ",")
         currency = info.currency
-        estimateText = info.idrEstimate.map { amountText($0).replacingOccurrences(of: ".", with: ",") } ?? ""
+        priceText = priceInput(info.price, currency: info.currency)
+        estimateText = info.idrEstimate.map { priceInput($0, currency: "IDR") } ?? ""
         cycle = info.cycle
         anchor = info.anchor
         category = info.category

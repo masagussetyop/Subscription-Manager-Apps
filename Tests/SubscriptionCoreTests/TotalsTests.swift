@@ -28,7 +28,7 @@ private func week(_ subs: [SubscriptionInfo]) -> [Charge] {
     var estimated = usd
     estimated.idrEstimate = 165000
     #expect(needsByMethod(week([estimated])).first?.totals == ["IDR": 165000])
-    #expect(formatMoney(Money(amount: Decimal(string: "9.99")!, currency: "USD")) == "USD 9,99")
+    #expect(formatMoney(Money(amount: Decimal(string: "9.99")!, currency: "USD")) == "USD 9.99")
 }
 
 @Test func weeklyChargesTwiceInEightDays() {
