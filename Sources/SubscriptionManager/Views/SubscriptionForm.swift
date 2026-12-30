@@ -8,6 +8,7 @@ struct SubscriptionForm: View {
     @Environment(AppState.self) private var state
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Query private var subscriptions: [SubscriptionRecord]
     @Query(sort: \PaymentMethodRecord.name) private var methods: [PaymentMethodRecord]
     @State private var draft: SubscriptionDraft
     @State private var methodID: UUID?
@@ -87,6 +88,11 @@ struct SubscriptionForm: View {
                 if service == Self.other {
                     TextField(state.t("Nama", "Name"), text: $draft.name, prompt: Text(state.t("Nama layanan", "Service name")))
                 }
+                TextField(state.t("Akun / label (opsional)", "Account / label (optional)"), text: $draft.account,
+                          prompt: Text(state.t("Rumah, Kantor, email", "Home, Work, email")))
+                if let note = duplicateNote {
+                    Label(note, systemImage: "doc.on.doc").font(.callout).foregroundStyle(.orange)
+                }
                 Picker(state.t("Mata uang", "Currency"), selection: $draft.currency) {
                     ForEach(currencies, id: \.self) { Text($0) }
                 }
@@ -146,6 +152,15 @@ struct SubscriptionForm: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    /// Said while adding or editing, so a second account is noticed and labelled.
+    private var duplicateNote: String? {
+        let others = sameService(as: draft.name, in: subscriptions.map(\.info), excluding: record?.info.id)
+        guard !others.isEmpty else { return nil }
+        let cost = state.total(monthlyTotals(others))
+        return state.t("Sudah ada \(others.count) \(draft.name) lain (\(cost) per bulan). Isi label supaya bisa dibedakan.",
+                       "You already have \(others.count) other \(draft.name) (\(cost) a month). Add a label to tell them apart.")
     }
 
     private var ownCategory: String { "own" }

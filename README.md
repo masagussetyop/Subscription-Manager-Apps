@@ -15,7 +15,7 @@ A macOS menu bar app that tracks your subscriptions, reminds you before you are 
 - Payment history per month, a 6-month chart and cost by category.
 - Categories filled in from the service name, a monthly budget, and a periodic "Still using these?" check.
 - Trials become active subscriptions once they end.
-- Pick a common service or type your own.
+- Pick a common service or type your own. Several accounts of one service can be told apart with a label.
 - Back up and restore everything as a single JSON file.
 - CSV import and export (from a Google Sheet, for example). Sample: `samples/contoh.csv`.
 - Indonesian or English. The app starts in Indonesian; switch under Pengaturan (Settings) > Bahasa (Language).

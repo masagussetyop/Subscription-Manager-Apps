@@ -29,7 +29,7 @@ struct SubscriptionListView: View {
             Button(state.t("Tambah", "Add"), systemImage: "plus") { state.addingNew = true }
         }
         .sheet(item: $editing) { SubscriptionForm(record: $0) }
-        .confirmationDialog(state.t("Hapus", "Delete") + " \(deleting?.name ?? "")?", isPresented: Binding(
+        .confirmationDialog(state.t("Hapus", "Delete") + " \(deleting?.info.title ?? "")?", isPresented: Binding(
             get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
             Button(state.t("Hapus", "Delete"), role: .destructive) {
                 if let deleting {
@@ -84,7 +84,7 @@ struct SubscriptionListView: View {
             Monogram(name: info.name, size: 36)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(info.name).font(.headline)
+                    Text(info.title).font(.headline)
                     if info.status != .active {
                         Text(info.status.label(state.language))
                             .font(.caption2.weight(.medium))
@@ -140,7 +140,7 @@ struct SubscriptionListView: View {
     private var visible: [SubscriptionRecord] {
         records
             .filter { filter == nil || $0.statusRaw == filter?.rawValue }
-            .filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) }
+            .filter { search.isEmpty || $0.info.title.localizedCaseInsensitiveContains(search) }
             .sorted { a, b in
                 switch order {
                 case .name: a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending

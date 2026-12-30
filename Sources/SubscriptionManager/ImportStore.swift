@@ -5,14 +5,14 @@ import SubscriptionCore
 /// Inserts imported subscriptions, reusing payment methods by name. Returns how many were added.
 @MainActor @discardableResult
 func importSubscriptions(_ infos: [SubscriptionInfo], includeDuplicates: Bool, into context: ModelContext) throws -> Int {
-    let existing = Set(try context.fetch(FetchDescriptor<SubscriptionRecord>()).map { $0.name.lowercased() })
+    let existing = Set(try context.fetch(FetchDescriptor<SubscriptionRecord>()).map { $0.info.title.lowercased() })
     var methods: [String: PaymentMethodRecord] = [:]
     for method in try context.fetch(FetchDescriptor<PaymentMethodRecord>()) {
         methods[method.name.lowercased()] = method
     }
 
     var added = 0
-    for info in infos where includeDuplicates || !existing.contains(info.name.lowercased()) {
+    for info in infos where includeDuplicates || !existing.contains(info.title.lowercased()) {
         var method: PaymentMethodRecord?
         if let name = info.method?.name {
             method = methods[name.lowercased()]

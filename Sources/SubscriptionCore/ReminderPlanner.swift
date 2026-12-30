@@ -39,7 +39,7 @@ public func planReminders(_ subs: [SubscriptionInfo], now: Date, offsets: [Int] 
             $0.sub.status == .trial && $0.sub.trialEnd.map { calendar.isDate($0, inSameDayAs: key.date) } == true
         }
         let method = sorted[0].sub.method?.name ?? language.pick("Tanpa metode", "No method")
-        let names = sorted.map(\.sub.name).joined(separator: ", ")
+        let names = sorted.map(\.sub.title).joined(separator: ", ")
         let amount = formatTotals(totals), due = dayFormat.string(from: key.date)
         // Everything the card still owes up to this date, so the warning comes with the charge that tips it over.
         let owed = (arrears + coming).filter { $0.sub.method?.id == key.method && $0.date <= key.date }

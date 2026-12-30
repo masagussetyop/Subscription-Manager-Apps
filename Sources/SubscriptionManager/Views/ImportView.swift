@@ -19,8 +19,8 @@ struct ImportView: View {
 
     var body: some View {
         let result = importRows(rows, mapping: mapping, today: state.today, language: state.language, calendar: appCalendar)
-        let existing = Set(records.map { $0.name.lowercased() })
-        let duplicates = result.subscriptions.filter { existing.contains($0.name.lowercased()) }
+        let existing = Set(records.map { $0.info.title.lowercased() })
+        let duplicates = result.subscriptions.filter { existing.contains($0.title.lowercased()) }
         let count = result.subscriptions.count - (includeDuplicates ? 0 : duplicates.count)
 
         Form {
@@ -38,7 +38,7 @@ struct ImportView: View {
             Section(state.t("Pratinjau: \(result.subscriptions.count) terbaca, \(result.errors.count) bermasalah",
                             "Preview: \(result.subscriptions.count) read, \(result.errors.count) with problems")) {
                 ForEach(Array(result.subscriptions.enumerated()), id: \.offset) { _, info in
-                    LabeledContent(info.name + (existing.contains(info.name.lowercased()) ? state.t(" (sudah ada)", " (already exists)") : ""),
+                    LabeledContent(info.title + (existing.contains(info.title.lowercased()) ? state.t(" (sudah ada)", " (already exists)") : ""),
                                    value: "\(formatMoney(effectiveMoney(info))) · \(shortDate(info.anchor, state.language))")
                 }
                 ForEach(result.errors, id: \.self) { error in
@@ -74,6 +74,7 @@ extension ImportField {
     func label(_ language: Language) -> String {
         switch self {
         case .name: language.pick("Nama", "Name")
+        case .account: language.pick("Akun / label", "Account / label")
         case .price: language.pick("Harga", "Price")
         case .currency: language.pick("Mata uang", "Currency")
         case .idrEstimate: language.pick("Perkiraan Rp", "Rupiah estimate")

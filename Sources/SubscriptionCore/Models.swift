@@ -51,6 +51,8 @@ public struct SubscriptionInfo: Hashable, Sendable {
     public var trackedFrom: Date?
     /// When it was last confirmed as still in use.
     public var checkedAt: Date?
+    /// Which account this is when a service is paid for more than once, e.g. "Rumah".
+    public var account = ""
 
     public init(id: UUID = UUID(), name: String, price: Decimal, currency: String = "IDR",
                 idrEstimate: Decimal? = nil, cycle: BillingCycle = .months(1), anchor: Date,
@@ -70,4 +72,23 @@ public struct SubscriptionInfo: Hashable, Sendable {
         self.notes = notes
         self.cancelURL = cancelURL
     }
+}
+
+extension SubscriptionInfo {
+    /// The name as shown: with the account label when there is one.
+    public var title: String {
+        let label = account.trimmingCharacters(in: .whitespaces)
+        return label.isEmpty ? name : "\(name) · \(label)"
+    }
+}
+
+/// Running subscriptions to the same service, whatever their account label.
+public func sameService(as name: String, in subs: [SubscriptionInfo], excluding id: UUID?) -> [SubscriptionInfo] {
+    func key(_ value: String) -> String {
+        let slug = logoSlug(value)
+        return slug.isEmpty ? value.trimmingCharacters(in: .whitespaces).lowercased() : slug
+    }
+    let wanted = key(name)
+    guard !wanted.isEmpty else { return [] }
+    return subs.filter { $0.id != id && ($0.status == .active || $0.status == .trial) && key($0.name) == wanted }
 }

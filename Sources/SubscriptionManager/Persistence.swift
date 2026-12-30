@@ -37,6 +37,7 @@ import SubscriptionCore
 @Model final class SubscriptionRecord {
     var id: UUID = UUID()
     var name: String = ""
+    var account: String = ""
     var price: Decimal = 0
     var currency: String = "IDR"
     var idrEstimate: Decimal?
@@ -73,6 +74,7 @@ import SubscriptionCore
         }
         info.trackedFrom = createdAt
         info.checkedAt = checkedAt
+        info.account = account
         return info
     }
 
@@ -109,6 +111,7 @@ import SubscriptionCore
 
     func apply(_ info: SubscriptionInfo, method: PaymentMethodRecord?) {
         name = info.name
+        account = info.account
         price = info.price
         currency = info.currency
         idrEstimate = info.idrEstimate

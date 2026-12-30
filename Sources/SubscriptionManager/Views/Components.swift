@@ -110,7 +110,7 @@ struct CheckRow: View {
         HStack(spacing: 12) {
             Monogram(name: record.name)
             VStack(alignment: .leading, spacing: 2) {
-                Text(record.name)
+                Text(record.info.title)
                 Text(state.t("Hemat", "Save") + " " + state.total(yearlyTotals([record.info])) + state.t(" per tahun kalau berhenti", " a year by stopping"))
                     .font(.subheadline).foregroundStyle(.secondary)
             }
@@ -121,7 +121,7 @@ struct CheckRow: View {
             }
             Button(state.t("Berhenti…", "Stop…")) { stopping = true }
         }
-        .confirmationDialog(state.t("Tandai \(record.name) sudah berhenti?", "Mark \(record.name) as stopped?"), isPresented: $stopping) {
+        .confirmationDialog(state.t("Tandai \(record.info.title) sudah berhenti?", "Mark \(record.info.title) as stopped?"), isPresented: $stopping) {
             if let link {
                 Button(state.t("Tandai dan buka link berhenti", "Mark and open cancellation page")) {
                     stop()

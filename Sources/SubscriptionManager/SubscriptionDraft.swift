@@ -4,6 +4,7 @@ import SubscriptionCore
 /// Form state; `build` returns nil while something required is missing.
 struct SubscriptionDraft {
     var name = ""
+    var account = ""
     var priceText = ""
     var currency = "IDR"
     var estimateText = ""
@@ -19,6 +20,7 @@ struct SubscriptionDraft {
 
     init(_ info: SubscriptionInfo) {
         name = info.name
+        account = info.account
         currency = info.currency
         priceText = priceInput(info.price, currency: info.currency)
         estimateText = info.idrEstimate.map { priceInput($0, currency: "IDR") } ?? ""
@@ -41,9 +43,11 @@ struct SubscriptionDraft {
             estimate = value
         }
         let isTrial = status == .trial
-        return SubscriptionInfo(
+        var info = SubscriptionInfo(
             name: name, price: price, currency: currency, idrEstimate: estimate, cycle: cycle,
             anchor: isTrial ? trialEnd : anchor, category: category, status: status,
             trialEnd: isTrial ? trialEnd : nil, notes: notes, cancelURL: cancelURL)
+        info.account = account.trimmingCharacters(in: .whitespaces)
+        return info
     }
 }

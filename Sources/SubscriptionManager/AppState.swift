@@ -162,7 +162,7 @@ struct PaidToggle: View {
                 .foregroundStyle(paid ? Color.green : Color.secondary)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(state.t("Sudah dibayar", "Paid") + ": " + charge.sub.name)
+        .accessibilityLabel(state.t("Sudah dibayar", "Paid") + ": " + charge.sub.title)
         .accessibilityAddTraits(paid ? .isSelected : [])
     }
 }

@@ -83,7 +83,7 @@ struct HistoryView: View {
         HStack(spacing: 12) {
             Monogram(name: payment.sub.name, size: 28)
             VStack(alignment: .leading, spacing: 2) {
-                Text(payment.sub.name)
+                Text(payment.sub.title)
                 Text(date(payment.day).map { shortDate($0, state.language) } ?? payment.day).font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer()

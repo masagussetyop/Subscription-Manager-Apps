@@ -13,7 +13,7 @@ public func payments(for subs: [SubscriptionInfo]) -> [Payment] {
     subs.flatMap { sub in
         sub.paidDays.map { Payment(sub: sub, day: $0, money: sub.paidAmounts[$0] ?? effectiveMoney(sub)) }
     }
-    .sorted { ($1.day, $0.sub.name.lowercased()) < ($0.day, $1.sub.name.lowercased()) }
+    .sorted { ($1.day, $0.sub.title.lowercased()) < ($0.day, $1.sub.title.lowercased()) }
 }
 
 /// "2027-01" to the total for that billing month. Amounts without a rate are left out, not guessed.

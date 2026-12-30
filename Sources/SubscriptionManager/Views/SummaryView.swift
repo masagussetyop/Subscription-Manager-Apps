@@ -112,7 +112,7 @@ struct SummaryView: View {
                             HStack(spacing: 12) {
                                 Monogram(name: charge.sub.name)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(charge.sub.name)
+                                    Text(charge.sub.title)
                                     Text(relativeDue(charge.date, today: state.today, state.language))
                                         .font(.subheadline).foregroundStyle(.secondary)
                                 }
@@ -143,7 +143,7 @@ struct SummaryView: View {
                 PaidToggle(charge: charge, records: records)
                 Monogram(name: charge.sub.name)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(charge.sub.name).strikethrough(paid)
+                    Text(charge.sub.title).strikethrough(paid)
                     Text(shortDate(charge.date, state.language) + " · " + (charge.sub.method?.name ?? state.t("Tanpa metode", "No method"))
                          + (late ? " · " + state.t("terlewat", "overdue") : ""))
                         .font(.subheadline).foregroundStyle(late ? Color.red : Color.secondary)

@@ -36,7 +36,7 @@ public func charges(for subs: [SubscriptionInfo], from: Date, through: Date, cal
         }
     }
     return result.sorted {
-        ($0.date, $0.sub.name.lowercased()) < ($1.date, $1.sub.name.lowercased())
+        ($0.date, $0.sub.title.lowercased()) < ($1.date, $1.sub.title.lowercased())
     }
 }
 
@@ -49,7 +49,7 @@ public func overdueCharges(for subs: [SubscriptionInfo], since: Date, today: Dat
         return charges(for: [sub], from: max(since, added), through: last, calendar: calendar)
     }
     return due.filter { !$0.isPaid(calendar: calendar) }
-        .sorted { ($0.date, $0.sub.name.lowercased()) < ($1.date, $1.sub.name.lowercased()) }
+        .sorted { ($0.date, $0.sub.title.lowercased()) < ($1.date, $1.sub.title.lowercased()) }
 }
 
 public struct Shortfall: Hashable, Sendable {
@@ -76,7 +76,7 @@ public func needsByMethod(_ charges: [Charge]) -> [MethodNeed] {
         var need = needs[key] ?? MethodNeed(method: charge.sub.method, totals: [:], firstDate: charge.date, names: [])
         need.totals[charge.money.currency, default: 0] += charge.money.amount
         need.firstDate = min(need.firstDate, charge.date)
-        if !need.names.contains(charge.sub.name) { need.names.append(charge.sub.name) }
+        if !need.names.contains(charge.sub.title) { need.names.append(charge.sub.title) }
         needs[key] = need
     }
     return needs.values.sorted {

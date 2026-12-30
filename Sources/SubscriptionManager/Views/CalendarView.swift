@@ -134,7 +134,7 @@ struct CalendarView: View {
                                       set: { if !$0 && selected == date { selected = nil } })) {
             detail(date, charges)
         }
-        .accessibilityLabel(shortDate(date, state.language) + (charges.isEmpty ? "" : ": " + charges.map(\.sub.name).joined(separator: ", ")))
+        .accessibilityLabel(shortDate(date, state.language) + (charges.isEmpty ? "" : ": " + charges.map(\.sub.title).joined(separator: ", ")))
         .accessibilityAddTraits(selected == date ? .isSelected : [])
     }
 
@@ -179,7 +179,7 @@ struct CalendarView: View {
                     PaidToggle(charge: charge, records: records)
                     Monogram(name: charge.sub.name, size: 28, circle: true)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(charge.sub.name)
+                        Text(charge.sub.title)
                         Text(charge.sub.method?.name ?? state.t("Tanpa metode", "No method"))
                             .font(.subheadline).foregroundStyle(.secondary)
                     }

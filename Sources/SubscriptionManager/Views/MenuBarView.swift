@@ -45,7 +45,7 @@ struct MenuBarView: View {
                     HStack(spacing: 8) {
                         PaidToggle(charge: charge, records: records)
                         Monogram(name: charge.sub.name, size: 22)
-                        Text(charge.sub.name).lineLimit(1)
+                        Text(charge.sub.title).lineLimit(1)
                         Text(shortDate(charge.date, state.language)).font(.caption).foregroundStyle(.secondary)
                         Spacer()
                         Text(formatMoney(charge.money)).monospacedDigit()
@@ -59,7 +59,7 @@ struct MenuBarView: View {
                     HStack(spacing: 8) {
                         PaidToggle(charge: charge, records: records)
                         Monogram(name: charge.sub.name, size: 22)
-                        Text(charge.sub.name).lineLimit(1)
+                        Text(charge.sub.title).lineLimit(1)
                         Text(relativeDue(charge.date, today: today, state.language))
                             .font(.caption).foregroundStyle(.secondary)
                         Spacer()

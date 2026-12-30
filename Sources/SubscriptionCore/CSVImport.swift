@@ -1,7 +1,7 @@
 import Foundation
 
 public enum ImportField: CaseIterable, Sendable {
-    case name, price, currency, idrEstimate, cycle, date, method, category, status, trialEnd, notes, cancelURL
+    case name, account, price, currency, idrEstimate, cycle, date, method, category, status, trialEnd, notes, cancelURL
 }
 
 public struct RowError: Hashable, Sendable {
@@ -17,6 +17,7 @@ public struct ImportResult: Sendable {
 /// Column names accepted per field; the first one is what export writes.
 private let columnNames: [ImportField: [String]] = [
     .name: ["nama", "name", "langganan", "layanan"],
+    .account: ["akun", "account", "label"],
     .price: ["harga", "price", "biaya", "nominal", "amount"],
     .currency: ["mata_uang", "mata uang", "currency"],
     .idrEstimate: ["perkiraan_idr", "perkiraan rp", "idr"],
@@ -211,12 +212,14 @@ public func importRows(_ rows: [[String]], mapping: [ImportField: Int], today: D
             methods[methodName.lowercased()] = method
         }
 
-        result.subscriptions.append(SubscriptionInfo(
+        var info = SubscriptionInfo(
             name: name, price: price,
             currency: currency,
             idrEstimate: estimate, cycle: cycle, anchor: date, method: method,
             category: value(.category), status: status, trialEnd: trialEnd,
-            notes: value(.notes), cancelURL: value(.cancelURL)))
+            notes: value(.notes), cancelURL: value(.cancelURL))
+        info.account = value(.account)
+        result.subscriptions.append(info)
     }
     return result
 }
@@ -240,6 +243,7 @@ public func exportRows(_ subs: [SubscriptionInfo], calendar: Calendar) -> [[Stri
         ImportField.allCases.map { field in
             switch field {
             case .name: return sub.name
+            case .account: return sub.account
             case .price: return amountText(sub.price)
             case .currency: return sub.currency
             case .idrEstimate: return sub.idrEstimate.map(amountText) ?? ""
