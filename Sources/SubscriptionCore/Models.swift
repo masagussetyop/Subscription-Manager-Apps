@@ -18,8 +18,11 @@ public struct PaymentMethodInfo: Hashable, Sendable {
     public var id: UUID
     public var name: String
     public var kind: MethodKind
+    /// What the user last said is on the card, less the charges ticked since. nil when not tracked.
+    public var balance: Money?
 
-    public init(id: UUID = UUID(), name: String, kind: MethodKind = .other) {
+    public init(id: UUID = UUID(), name: String, kind: MethodKind = .other, balance: Money? = nil) {
+        self.balance = balance
         self.id = id
         self.name = name
         self.kind = kind

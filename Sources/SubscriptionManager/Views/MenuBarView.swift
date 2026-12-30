@@ -32,6 +32,11 @@ struct MenuBarView: View {
                     Text(state.total(need.totals)).monospacedDigit()
                 }
             }
+            ForEach(shortfalls(state.owed(subs), rates: state.rates.rates), id: \.self) { short in
+                Label(short.method.name + ": " + state.t("saldo kurang", "short by") + " " + formatMoney(short.missing),
+                      systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.red)
+            }
             let missed = state.overdue(subs)
             if !missed.isEmpty {
                 Divider()

@@ -68,6 +68,14 @@ enum AppSection: String, CaseIterable, Identifiable {
         overdueCharges(for: subs, since: trackingSince, today: today, calendar: appCalendar)
     }
 
+    /// Everything unticked: missed earlier, this month so far, and the next 30 days.
+    func owed(_ subs: [SubscriptionInfo]) -> [Charge] {
+        let month = appCalendar.dateInterval(of: .month, for: today)?.start ?? today
+        let end = appCalendar.date(byAdding: .day, value: 30, to: today) ?? today
+        return overdue(subs) + charges(for: subs, from: month, through: end, calendar: appCalendar)
+            .filter { !$0.isPaid(calendar: appCalendar) }
+    }
+
     func converted(_ totals: [String: Decimal]) -> [String: Decimal] {
         convertedTotals(totals, to: currency, rates: rates.rates)
     }
@@ -99,7 +107,9 @@ enum AppSection: String, CaseIterable, Identifiable {
         do {
             let subs = try context.fetch(FetchDescriptor<SubscriptionRecord>()).map(\.info)
             let hour = UserDefaults.standard.object(forKey: "reminderHour") as? Int ?? 9
-            scheduler.reschedule(subs, offsets: reminderOffsets(), hour: hour, language: language)
+            let start = appCalendar.startOfDay(for: Date())
+            scheduler.reschedule(subs, arrears: owed(subs).filter { $0.date < start }, rates: rates.rates,
+                                 offsets: reminderOffsets(), hour: hour, language: language)
         } catch {
             errorMessage = t("Gagal membaca data", "Could not read data") + ": \(error.localizedDescription)"
         }
@@ -117,7 +127,7 @@ struct PaidToggle: View {
         let paid = charge.isPaid(calendar: appCalendar)
         Button {
             guard let record = records.first(where: { $0.id == charge.sub.id }) else { return }
-            record.setPaid(!paid, on: charge.date)
+            record.setPaid(!paid, on: charge.date, rates: state.rates.rates)
             state.save(context)
         } label: {
             Image(systemName: paid ? "checkmark.circle.fill" : "circle")

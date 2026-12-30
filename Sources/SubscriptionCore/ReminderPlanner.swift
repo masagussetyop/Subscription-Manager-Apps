@@ -10,13 +10,15 @@ public struct Reminder: Hashable, Sendable {
 /// One reminder per payment method, charge date and offset; only the nearest `limit` are returned.
 public func planReminders(_ subs: [SubscriptionInfo], now: Date, offsets: [Int] = [7, 3, 1, 0],
                           hour: Int = 9, limit: Int = 64,
-                          language: Language = .id, calendar: Calendar) -> [Reminder] {
+                          language: Language = .id, arrears: [Charge] = [], rates: ExchangeRates? = nil,
+                          calendar: Calendar) -> [Reminder] {
     guard let horizon = calendar.date(byAdding: .day, value: 400, to: now) else { return [] }
     let order = Dictionary(subs.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a })
 
     struct Key: Hashable { var method: UUID?; var date: Date }
     var groups: [Key: [Charge]] = [:]
-    for charge in charges(for: subs, from: now, through: horizon, calendar: calendar) where !charge.isPaid(calendar: calendar) {
+    let coming = charges(for: subs, from: now, through: horizon, calendar: calendar).filter { !$0.isPaid(calendar: calendar) }
+    for charge in coming {
         groups[Key(method: charge.sub.method?.id, date: charge.date), default: []].append(charge)
     }
 
@@ -37,6 +39,10 @@ public func planReminders(_ subs: [SubscriptionInfo], now: Date, offsets: [Int] 
         let method = sorted[0].sub.method?.name ?? language.pick("Tanpa metode", "No method")
         let names = sorted.map(\.sub.name).joined(separator: ", ")
         let amount = formatTotals(totals), due = dayFormat.string(from: key.date)
+        // Everything the card still owes up to this date, so the warning comes with the charge that tips it over.
+        let owed = (arrears + coming).filter { $0.sub.method?.id == key.method && $0.date <= key.date }
+        let warning = key.method == nil ? "" : shortfalls(owed, rates: rates).first
+            .map { ". " + language.pick("Saldo kurang", "Balance short by") + " " + formatMoney($0.missing) } ?? ""
         let parts = calendar.dateComponents([.year, .month, .day], from: key.date)
         let stamp = String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
 
@@ -55,7 +61,7 @@ public func planReminders(_ subs: [SubscriptionInfo], now: Date, offsets: [Int] 
                         : language.pick("Tagihan H-\(offset)", "Due in \(offset) day\(offset == 1 ? "" : "s")")),
                 body: "\(method): " + (offset == 0
                     ? language.pick("bayar \(amount) hari ini", "pay \(amount) today")
-                    : language.pick("siapkan \(amount) sebelum \(due)", "set aside \(amount) before \(due)")) + " (\(names))"))
+                    : language.pick("siapkan \(amount) sebelum \(due)", "set aside \(amount) before \(due)")) + " (\(names))" + warning))
         }
     }
     return Array(reminders.sorted { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }.prefix(limit))

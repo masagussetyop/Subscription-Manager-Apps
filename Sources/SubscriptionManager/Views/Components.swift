@@ -78,6 +78,26 @@ struct MethodLogo: View {
     }
 }
 
+/// "Saldo BCA Debit kurang Rp50.000".
+struct ShortfallRow: View {
+    let short: Shortfall
+    @Environment(AppState.self) private var state
+
+    var body: some View {
+        HStack(spacing: 12) {
+            MethodLogo(name: short.method.name, kind: short.method.kind)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(short.method.name)
+                Text(state.t("Saldo belum cukup untuk 30 hari ke depan", "Balance does not cover the next 30 days"))
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Text(state.t("Kurang", "Short") + " " + formatMoney(short.missing))
+                .monospacedDigit().foregroundStyle(.red)
+        }
+    }
+}
+
 extension MethodKind {
     var icon: String {
         switch self {

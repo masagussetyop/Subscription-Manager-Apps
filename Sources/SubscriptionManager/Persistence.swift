@@ -8,6 +8,15 @@ import SubscriptionCore
     var kindRaw: String = MethodKind.other.rawValue
     @Relationship(deleteRule: .nullify, inverse: \SubscriptionRecord.method)
     var subscriptions: [SubscriptionRecord] = []
+    var balance: Decimal?
+    var balanceCurrency: String = "IDR"
+
+    /// A typed balance already reflects everything paid so far, so earlier ticks no longer refund it.
+    func setBalance(_ amount: Decimal?, currency: String) {
+        balance = amount
+        balanceCurrency = currency
+        for subscription in subscriptions { subscription.deducted = [] }
+    }
 
     init(name: String, kind: MethodKind) {
         self.name = name
@@ -19,7 +28,10 @@ import SubscriptionCore
         set { kindRaw = newValue.rawValue }
     }
 
-    var info: PaymentMethodInfo { PaymentMethodInfo(id: id, name: name, kind: kind) }
+    var info: PaymentMethodInfo {
+        PaymentMethodInfo(id: id, name: name, kind: kind,
+                          balance: balance.map { Money(amount: $0, currency: balanceCurrency) })
+    }
 }
 
 @Model final class SubscriptionRecord {
@@ -38,6 +50,8 @@ import SubscriptionCore
     var notes: String = ""
     var cancelURL: String = ""
     var paidDays: [String] = []
+    /// "day=amount" taken off the balance by each tick, so unticking returns exactly that.
+    var deducted: [String] = []
     var createdAt: Date?
 
     init() { createdAt = Date() }
@@ -53,10 +67,21 @@ import SubscriptionCore
         return info
     }
 
-    func setPaid(_ paid: Bool, on date: Date) {
+    func setPaid(_ paid: Bool, on date: Date, rates: ExchangeRates? = nil) {
         let key = dayKey(date, calendar: appCalendar)
+        let wasPaid = paidDays.contains(key)
         paidDays.removeAll { $0 == key }
         if paid { paidDays.append(key) }
+        guard paid != wasPaid, let method, let balance = method.balance else { return }
+        if paid {
+            guard let value = convert(effectiveMoney(info), to: method.balanceCurrency, rates: rates)?.amount else { return }
+            method.balance = balance - value
+            deducted.append("\(key)=\(value)")
+        } else if let entry = deducted.first(where: { $0.hasPrefix(key + "=") }),
+                  let value = Decimal(string: String(entry.dropFirst(key.count + 1)), locale: Locale(identifier: "en_US_POSIX")) {
+            method.balance = balance + value
+            deducted.removeAll { $0 == entry }
+        }
     }
 
     func apply(_ info: SubscriptionInfo, method: PaymentMethodRecord?) {
@@ -70,6 +95,7 @@ import SubscriptionCore
         case .months(let n): cycleMonths = max(n, 1)
         }
         anchor = info.anchor
+        if self.method?.id != method?.id { deducted = [] }
         self.method = method
         category = info.category
         statusRaw = info.status.rawValue

@@ -9,6 +9,8 @@ struct Backup: Codable {
         var id: UUID
         var name: String
         var kind: String
+        var balance: Decimal?
+        var balanceCurrency: String?
     }
 
     struct Subscription: Codable {
@@ -27,6 +29,7 @@ struct Backup: Codable {
         var cancelURL: String
         var paidDays: [String]
         var createdAt: Date?
+        var deducted: [String]?
     }
 
     struct NewerVersion: LocalizedError {
@@ -40,13 +43,13 @@ struct Backup: Codable {
 
     @MainActor static func make(_ context: ModelContext, trackingSince: Date) throws -> Data {
         let methods = try context.fetch(FetchDescriptor<PaymentMethodRecord>()).map {
-            Method(id: $0.id, name: $0.name, kind: $0.kindRaw)
+            Method(id: $0.id, name: $0.name, kind: $0.kindRaw, balance: $0.balance, balanceCurrency: $0.balanceCurrency)
         }
         let subscriptions = try context.fetch(FetchDescriptor<SubscriptionRecord>()).map {
             Subscription(id: $0.id, name: $0.name, price: $0.price, currency: $0.currency, idrEstimate: $0.idrEstimate,
                          cycleMonths: $0.cycleMonths, anchor: $0.anchor, methodID: $0.method?.id, category: $0.category,
                          status: $0.statusRaw, trialEnd: $0.trialEnd, notes: $0.notes, cancelURL: $0.cancelURL,
-                         paidDays: $0.paidDays, createdAt: $0.createdAt)
+                         paidDays: $0.paidDays, createdAt: $0.createdAt, deducted: $0.deducted)
         }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -73,6 +76,8 @@ struct Backup: Codable {
             }
             record.name = method.name
             record.kindRaw = method.kind
+            record.balance = method.balance
+            record.balanceCurrency = method.balanceCurrency ?? "IDR"
             restored[method.id] = record
         }
 
@@ -98,6 +103,7 @@ struct Backup: Codable {
             record.cancelURL = sub.cancelURL
             record.paidDays = sub.paidDays
             record.createdAt = sub.createdAt
+            record.deducted = sub.deducted ?? []
         }
         try context.save()
     }

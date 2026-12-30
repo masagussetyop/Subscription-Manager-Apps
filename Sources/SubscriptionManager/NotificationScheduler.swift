@@ -16,7 +16,7 @@ import SubscriptionCore
         center?.delegate = self
     }
 
-    func reschedule(_ subs: [SubscriptionInfo], offsets: [Int], hour: Int, language: Language) {
+    func reschedule(_ subs: [SubscriptionInfo], arrears: [Charge], rates: ExchangeRates?, offsets: [Int], hour: Int, language: Language) {
         guard let center else { return }
         let previous = running
         running = Task {
@@ -24,7 +24,8 @@ import SubscriptionCore
             guard await authorize(center) else { return }
             let pending = await center.pendingNotificationRequests()
             center.removePendingNotificationRequests(withIdentifiers: replaceableIDs(pending))
-            for reminder in planReminders(subs, now: Date(), offsets: offsets, hour: hour, language: language, calendar: appCalendar) {
+            for reminder in planReminders(subs, now: Date(), offsets: offsets, hour: hour, language: language,
+                                          arrears: arrears, rates: rates, calendar: appCalendar) {
                 let parts = appCalendar.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.fireDate)
                 await add(reminder.id, reminder.title, reminder.body,
                           UNCalendarNotificationTrigger(dateMatching: parts, repeats: false), to: center)

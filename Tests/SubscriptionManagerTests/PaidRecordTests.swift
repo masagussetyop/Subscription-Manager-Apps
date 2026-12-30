@@ -17,3 +17,26 @@ import SubscriptionCore
     record.setPaid(false, on: day)
     #expect(record.paidDays.isEmpty)
 }
+
+@MainActor @Test func tickingTakesTheMoneyOffTheBalanceAndUntickingReturnsIt() throws {
+    let container = try makeContainer(inMemory: true)
+    let method = PaymentMethodRecord(name: "BCA Debit", kind: .debit)
+    container.mainContext.insert(method)
+    method.setBalance(500000, currency: "IDR")
+    let record = SubscriptionRecord()
+    container.mainContext.insert(record)
+    let day = appCalendar.date(from: DateComponents(year: 2027, month: 1, day: 5))!
+    record.apply(SubscriptionInfo(name: "Netflix", price: 186000, anchor: day), method: method)
+
+    record.setPaid(true, on: day)
+    record.setPaid(true, on: day)
+    #expect(method.balance == 314000)
+    record.setPaid(false, on: day)
+    #expect(method.balance == 500000)
+
+    // A balance typed after a tick already reflects it, so unticking must not add it again.
+    record.setPaid(true, on: day)
+    method.setBalance(100000, currency: "IDR")
+    record.setPaid(false, on: day)
+    #expect(method.balance == 100000)
+}

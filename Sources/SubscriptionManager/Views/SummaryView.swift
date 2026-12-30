@@ -29,6 +29,15 @@ struct SummaryView: View {
                     Text(note).font(.caption).foregroundStyle(.secondary).padding(.top, -16)
                 }
 
+                let short = shortfalls(state.owed(subs), rates: state.rates.rates)
+                if !short.isEmpty {
+                    section(state.t("Saldo kurang", "Low balance")) {
+                        ForEach(Array(short.enumerated()), id: \.element) { index, item in
+                            if index > 0 { Divider() }
+                            ShortfallRow(short: item)
+                        }
+                    }
+                }
                 let missed = state.overdue(subs)
                 if !missed.isEmpty {
                     let owed = missed.reduce(into: [String: Decimal]()) { $0[$1.money.currency, default: 0] += $1.money.amount }

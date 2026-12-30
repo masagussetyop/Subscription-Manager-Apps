@@ -52,6 +52,23 @@ public func overdueCharges(for subs: [SubscriptionInfo], since: Date, today: Dat
         .sorted { ($0.date, $0.sub.name.lowercased()) < ($1.date, $1.sub.name.lowercased()) }
 }
 
+public struct Shortfall: Hashable, Sendable {
+    public var method: PaymentMethodInfo
+    public var missing: Money
+}
+
+/// Methods whose known balance does not cover these charges. A charge without a rate is left out, not guessed.
+public func shortfalls(_ charges: [Charge], rates: ExchangeRates?) -> [Shortfall] {
+    needsByMethod(charges).compactMap { need in
+        guard let method = need.method, let balance = method.balance else { return nil }
+        let total = need.totals.reduce(Decimal()) {
+            $0 + (convert(Money(amount: $1.value, currency: $1.key), to: balance.currency, rates: rates)?.amount ?? 0)
+        }
+        guard total > balance.amount else { return nil }
+        return Shortfall(method: method, missing: Money(amount: total - balance.amount, currency: balance.currency))
+    }
+}
+
 public func needsByMethod(_ charges: [Charge]) -> [MethodNeed] {
     var needs: [UUID?: MethodNeed] = [:]
     for charge in charges {
