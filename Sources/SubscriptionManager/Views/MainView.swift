@@ -21,12 +21,15 @@ struct MainView: View {
                         .padding(8)
                         .background(.yellow.opacity(0.25))
                 }
+                Group {
                 switch state.section {
                 case .summary: SummaryView()
                 case .subscriptions: SubscriptionListView()
                 case .methods: PaymentMethodsView()
                 case .settings: SettingsView()
                 }
+                }
+                .navigationTitle(state.section.title(state.language))
             }
         }
         .sheet(isPresented: $state.addingNew) { SubscriptionForm(record: nil) }

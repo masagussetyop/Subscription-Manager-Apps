@@ -21,16 +21,19 @@ struct SubscriptionForm: View {
 
     var body: some View {
         Form {
-            TextField(state.t("Nama", "Name"), text: $draft.name)
-            TextField(state.t("Harga", "Price"), text: $draft.priceText)
-            Picker(state.t("Mata uang", "Currency"), selection: $draft.currency) {
-                ForEach(currencies, id: \.self) { Text($0) }
+            Section(record == nil ? state.t("Langganan baru", "New subscription") : state.t("Ubah langganan", "Edit subscription")) {
+                TextField(state.t("Nama", "Name"), text: $draft.name)
+                TextField(state.t("Harga", "Price"), text: $draft.priceText)
+                Picker(state.t("Mata uang", "Currency"), selection: $draft.currency) {
+                    ForEach(currencies, id: \.self) { Text($0) }
             }
             if draft.currency != "IDR" {
                 TextField(state.t("Perkiraan dalam Rp (opsional)", "Estimate in Rp (optional)"), text: $draft.estimateText)
             }
-            Picker(state.t("Siklus", "Cycle"), selection: $draft.cycle) {
-                ForEach(cycles, id: \.self) { Text($0.label(state.language)).tag($0) }
+            }
+            Section(state.t("Penagihan", "Billing")) {
+                Picker(state.t("Siklus", "Cycle"), selection: $draft.cycle) {
+                    ForEach(cycles, id: \.self) { Text($0.label(state.language)).tag($0) }
             }
             Picker(state.t("Status", "Status"), selection: $draft.status) {
                 ForEach(SubStatus.allCases, id: \.self) { Text($0.label(state.language)) }
@@ -47,12 +50,15 @@ struct SubscriptionForm: View {
             if methodID == nil {
                 TextField(state.t("Atau metode baru (mis. BCA Debit)", "Or a new method (e.g. BCA Debit)"), text: $newMethod)
             }
-            TextField(state.t("Kategori", "Category"), text: $draft.category)
-            TextField(state.t("Link untuk berhenti", "Cancellation link"), text: $draft.cancelURL)
-            TextField(state.t("Catatan", "Notes"), text: $draft.notes, axis: .vertical)
+            }
+            Section(state.t("Lainnya", "Other")) {
+                TextField(state.t("Kategori", "Category"), text: $draft.category)
+                TextField(state.t("Link untuk berhenti", "Cancellation link"), text: $draft.cancelURL)
+                TextField(state.t("Catatan", "Notes"), text: $draft.notes, axis: .vertical)
+            }
         }
         .formStyle(.grouped)
-        .frame(width: 440, height: 520)
+        .frame(width: 460, height: 560)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button(state.t("Batal", "Cancel")) { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {

@@ -10,26 +10,45 @@ struct MenuBarView: View {
     var body: some View {
         let subs = records.map(\.info)
         let today = state.today
-        let needs = needsByMethod(upcomingCharges(subs, today: today, days: 7))
+        let week = upcomingCharges(subs, today: today, days: 7)
+        let needs = needsByMethod(week)
+        var due: [String: Decimal] = [:]
+        for charge in week { due[charge.money.currency, default: 0] += charge.money.amount }
         let upcoming = upcomingCharges(subs, today: today, days: 400).prefix(5)
-        VStack(alignment: .leading, spacing: 6) {
-            Text(state.t("Perlu disiapkan (7 hari)", "To set aside (7 days)")).font(.headline)
-            if needs.isEmpty {
-                Text(state.t("Tidak ada tagihan 7 hari ke depan", "Nothing due in the next 7 days")).foregroundStyle(.secondary)
+
+        return VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(state.t("Perlu disiapkan (7 hari)", "To set aside (7 days)"))
+                    .font(.subheadline).foregroundStyle(.secondary)
+                Text(due.isEmpty ? "Rp0" : formatTotals(due))
+                    .font(.system(.title, design: .rounded).weight(.semibold))
+                    .monospacedDigit()
             }
             ForEach(needs, id: \.method?.id) { need in
-                row(need.method?.name ?? state.t("Tanpa metode", "No method"), formatTotals(need.totals))
+                HStack(spacing: 8) {
+                    Image(systemName: need.method?.kind.icon ?? "questionmark.circle").foregroundStyle(.tint).frame(width: 20)
+                    Text(need.method?.name ?? state.t("Tanpa metode", "No method")).lineLimit(1)
+                    Spacer()
+                    Text(formatTotals(need.totals)).monospacedDigit()
+                }
             }
             if !upcoming.isEmpty {
                 Divider()
-                Text(state.t("Berikutnya", "Upcoming")).font(.headline)
+                Text(state.t("Berikutnya", "Upcoming")).font(.subheadline).foregroundStyle(.secondary)
                 ForEach(upcoming, id: \.self) { charge in
-                    row("\(shortDate(charge.date, state.language))  \(charge.sub.name)", formatMoney(charge.money))
+                    HStack(spacing: 8) {
+                        Monogram(name: charge.sub.name, size: 22)
+                        Text(charge.sub.name).lineLimit(1)
+                        Text(relativeDue(charge.date, today: today, state.language))
+                            .font(.caption).foregroundStyle(.secondary)
+                        Spacer()
+                        Text(formatMoney(charge.money)).monospacedDigit()
+                    }
                 }
             }
             Divider()
             HStack {
-                Button(state.t("+ Tambah", "+ Add")) {
+                Button(state.t("Tambah", "Add"), systemImage: "plus") {
                     state.section = .subscriptions
                     state.addingNew = true
                     open()
@@ -37,19 +56,13 @@ struct MenuBarView: View {
                 Button(state.t("Buka app", "Open app"), action: open)
                 Spacer()
                 Button(state.t("Keluar", "Quit")) { NSApp.terminate(nil) }
+                    .keyboardShortcut("q")
             }
+            .buttonStyle(.borderless)
         }
-        .padding(12)
+        .padding(14)
         .frame(width: 320)
         .onAppear { state.today = Date() }
-    }
-
-    private func row(_ title: String, _ value: String) -> some View {
-        HStack {
-            Text(title).lineLimit(1)
-            Spacer()
-            Text(value).monospacedDigit()
-        }
     }
 
     private func open() {

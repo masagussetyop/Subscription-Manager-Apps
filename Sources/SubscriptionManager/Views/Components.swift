@@ -1,0 +1,54 @@
+import SwiftUI
+import SubscriptionCore
+
+/// "Hari ini", "5 hari lagi"; further than a month away reads better as a date.
+func relativeDue(_ date: Date, today: Date, _ language: Language) -> String {
+    let days = appCalendar.dateComponents([.day], from: appCalendar.startOfDay(for: today),
+                                          to: appCalendar.startOfDay(for: date)).day ?? 0
+    switch days {
+    case 0: return language.pick("Hari ini", "Today")
+    case 1: return language.pick("Besok", "Tomorrow")
+    case 2...30: return language.pick("\(days) hari lagi", "in \(days) days")
+    default: return shortDate(date, language)
+    }
+}
+
+/// Initial on a coloured tile; the colour stays the same for the same name.
+struct Monogram: View {
+    let name: String
+    var size: CGFloat = 32
+
+    var body: some View {
+        let palette: [Color] = [.blue, .indigo, .purple, .pink, .red, .orange, .green, .teal]
+        let index = name.lowercased().unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 9973 }
+        Text(name.prefix(1).uppercased())
+            .font(.system(size: size * 0.45, weight: .semibold, design: .rounded))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(palette[index % palette.count].gradient, in: RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+/// Content-layer surface: a fill, never glass.
+struct Card<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+extension MethodKind {
+    var icon: String {
+        switch self {
+        case .debit: "creditcard"
+        case .credit: "creditcard.fill"
+        case .ewallet: "wallet.pass"
+        case .other: "banknote"
+        }
+    }
+}

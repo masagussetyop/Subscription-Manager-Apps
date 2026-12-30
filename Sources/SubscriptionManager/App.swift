@@ -43,6 +43,7 @@ struct SubscriptionManagerApp: App {
                 .frame(minWidth: 720, minHeight: 440)
         }
         .modelContainer(container)
+        .defaultSize(width: 920, height: 620)
 
         MenuBarExtra("Subscription Manager", systemImage: "creditcard") {
             MenuBarView()

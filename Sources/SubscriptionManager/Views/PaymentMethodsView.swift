@@ -11,26 +11,51 @@ struct PaymentMethodsView: View {
     @State private var deleting: PaymentMethodRecord?
 
     var body: some View {
-        List {
-            HStack {
-                TextField(state.t("Nama metode (tanpa nomor kartu)", "Method name (no card number)"), text: $name).onSubmit(add)
+        Form {
+            Section {
+                TextField(state.t("Nama", "Name"), text: $name, prompt: Text("BCA Debit")).onSubmit(add)
                 kindPicker($kind)
-                Button(state.t("Tambah", "Add"), action: add).disabled(trimmed.isEmpty)
-            }
-            ForEach(methods) { method in
-                @Bindable var method = method
                 HStack {
-                    TextField(state.t("Nama", "Name"), text: $method.name)
-                        .onChange(of: method.name) { state.save(context) }
-                    kindPicker($method.kind)
-                        .onChange(of: method.kindRaw) { state.save(context) }
-                    Text("\(method.subscriptions.count) " + state.t("langganan", "subscriptions")).foregroundStyle(.secondary)
-                    Button(state.t("Hapus", "Delete"), systemImage: "trash", role: .destructive) { deleting = method }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.borderless)
+                    Spacer()
+                    Button(state.t("Tambah metode", "Add method"), action: add)
+                        .buttonStyle(.borderedProminent)
+                        .disabled(trimmed.isEmpty)
+                }
+            } header: {
+                Text(state.t("Metode baru", "New method"))
+            } footer: {
+                Text(state.t("Cukup nama panggilan. Jangan isi nomor kartu.", "A nickname is enough. Never enter a card number."))
+                    .foregroundStyle(.secondary)
+            }
+            if !methods.isEmpty {
+                Section(state.t("Tersimpan", "Saved")) {
+                    ForEach(methods) { method in
+                        @Bindable var method = method
+                        HStack(spacing: 12) {
+                            Image(systemName: method.kind.icon).foregroundStyle(.tint).frame(width: 24)
+                            VStack(alignment: .leading, spacing: 2) {
+                                TextField(state.t("Nama", "Name"), text: $method.name)
+                                    .labelsHidden()
+                                    .textFieldStyle(.plain)
+                                    .multilineTextAlignment(.leading)
+                                    .onChange(of: method.name) { state.save(context) }
+                                Text("\(method.subscriptions.count) " + state.t("langganan", "subscriptions"))
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            kindPicker($method.kind)
+                                .labelsHidden()
+                                .fixedSize()
+                                .onChange(of: method.kindRaw) { state.save(context) }
+                            Button(state.t("Hapus", "Delete"), systemImage: "trash", role: .destructive) { deleting = method }
+                                .labelStyle(.iconOnly)
+                                .buttonStyle(.borderless)
+                        }
+                    }
                 }
             }
         }
+        .formStyle(.grouped)
         .confirmationDialog(state.t("Hapus", "Delete") + " \(deleting?.name ?? "")?", isPresented: Binding(
             get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
             Button(state.t("Hapus", "Delete"), role: .destructive) {
@@ -63,7 +88,5 @@ struct PaymentMethodsView: View {
             Text("E-wallet").tag(MethodKind.ewallet)
             Text(state.t("Lainnya", "Other")).tag(MethodKind.other)
         }
-        .labelsHidden()
-        .frame(width: 110)
     }
 }

@@ -16,25 +16,12 @@ struct SubscriptionListView: View {
 
     var body: some View {
         List(visible) { record in
-            let info = record.info
-            HStack {
-                VStack(alignment: .leading) {
-                    Text(info.name).font(.headline)
-                    Text([info.method?.name ?? state.t("Tanpa metode", "No method"), info.status.label(state.language), info.category]
-                        .filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                VStack(alignment: .trailing) {
-                    Text(formatMoney(effectiveMoney(info)))
-                    Text(next(info).map { shortDate($0, state.language) } ?? "-").font(.caption).foregroundStyle(.secondary)
-                }
-                Button(state.t("Ubah", "Edit"), systemImage: "pencil") { editing = record }
-                Button(state.t("Hapus", "Delete"), systemImage: "trash", role: .destructive) { deleting = record }
-            }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
+            row(record)
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) { editing = record }
+                .contextMenu { actions(record) }
         }
+        .listStyle(.inset(alternatesRowBackgrounds: true))
         .overlay {
             if records.isEmpty {
                 ContentUnavailableView(state.t("Belum ada langganan", "No subscriptions yet"), systemImage: "creditcard",
@@ -64,6 +51,46 @@ struct SubscriptionListView: View {
             }
             Button(state.t("Batal", "Cancel"), role: .cancel) { deleting = nil }
         }
+    }
+
+    private func row(_ record: SubscriptionRecord) -> some View {
+        let info = record.info
+        let date = next(info)
+        return HStack(spacing: 12) {
+            Monogram(name: info.name, size: 36)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(info.name).font(.headline)
+                    if info.status != .active {
+                        Text(info.status.label(state.language))
+                            .font(.caption2.weight(.medium))
+                            .padding(.horizontal, 6).padding(.vertical, 1)
+                            .background(.quaternary, in: Capsule())
+                    }
+                }
+                Text([info.method?.name ?? state.t("Tanpa metode", "No method"), info.cycle.label(state.language), info.category]
+                    .filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(formatMoney(effectiveMoney(info))).font(.body.weight(.medium)).monospacedDigit()
+                Text(date.map { relativeDue($0, today: state.today, state.language) } ?? "—")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+            Menu { actions(record) } label: { Image(systemName: "ellipsis.circle") }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .accessibilityLabel(state.t("Aksi", "Actions"))
+        }
+        .padding(.vertical, 6)
+        .opacity(info.status == .paused || info.status == .cancelled ? 0.55 : 1)
+    }
+
+    @ViewBuilder private func actions(_ record: SubscriptionRecord) -> some View {
+        Button(state.t("Ubah", "Edit"), systemImage: "pencil") { editing = record }
+        Button(state.t("Hapus", "Delete"), systemImage: "trash", role: .destructive) { deleting = record }
     }
 
     private func label(_ order: Order) -> String {
