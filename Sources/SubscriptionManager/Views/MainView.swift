@@ -28,6 +28,7 @@ struct MainView: View {
                 Group {
                 switch state.section {
                 case .summary: SummaryView()
+                case .calendar: CalendarView()
                 case .subscriptions: SubscriptionListView()
                 case .methods: PaymentMethodsView()
                 case .settings: SettingsView()

@@ -7,6 +7,7 @@ App menu bar macOS untuk mencatat langganan, mengingatkan sebelum ditagih, dan m
 - Pengingat H-7, H-3, dan H-1, digabung per kartu dan tanggal.
 - Kebutuhan per kartu untuk 7 hari ke depan di menu bar.
 - Total per bulan dan per tahun, dalam satu mata uang utama.
+- Kalender bulanan yang menandai tanggal tagihan.
 - Mata uang utama bisa dipilih; mata uang lain dikonversi otomatis.
 - Impor dan ekspor CSV (misalnya dari Google Sheet). Contoh: `samples/contoh.csv`.
 - Bahasa Indonesia atau English (Pengaturan > Bahasa).

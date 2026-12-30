@@ -9,11 +9,12 @@ let appCalendar: Calendar = {
 }()
 
 enum AppSection: String, CaseIterable, Identifiable {
-    case summary, subscriptions, methods, settings
+    case summary, calendar, subscriptions, methods, settings
     var id: String { rawValue }
     func title(_ language: Language) -> String {
         switch self {
         case .summary: language.pick("Ringkasan", "Summary")
+        case .calendar: language.pick("Kalender", "Calendar")
         case .subscriptions: language.pick("Langganan", "Subscriptions")
         case .methods: language.pick("Metode Bayar", "Payment Methods")
         case .settings: language.pick("Pengaturan", "Settings")
@@ -22,6 +23,7 @@ enum AppSection: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .summary: "square.grid.2x2"
+        case .calendar: "calendar"
         case .subscriptions: "list.bullet"
         case .methods: "creditcard"
         case .settings: "gearshape"
