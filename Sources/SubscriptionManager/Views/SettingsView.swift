@@ -9,6 +9,7 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var context
     @AppStorage("reminderHour") private var hour = 9
     @AppStorage("downloadLogos") private var downloadLogos = true
+    @AppStorage("autoRates") private var autoRates = true
     @State private var atLogin = SMAppService.mainApp.status == .enabled
     @State private var choosingFile = false
     @State private var imported: CSVFile?
@@ -26,6 +27,20 @@ struct SettingsView: View {
                     Text("Bahasa Indonesia").tag(Language.id)
                     Text("English").tag(Language.en)
                 }
+            }
+            Section(state.t("Mata uang", "Currency")) {
+                Picker(state.t("Mata uang utama", "Default currency"), selection: $state.currency) {
+                    ForEach(commonCurrencies, id: \.self) { Text($0) }
+                }
+                Toggle(state.t("Perbarui kurs otomatis (dari frankfurter.dev)", "Update exchange rates automatically (from frankfurter.dev)"),
+                       isOn: $autoRates)
+                LabeledContent(state.t("Kurs tanggal", "Rates from"), value: state.rates.rates?.date ?? state.t("belum ada", "none yet"))
+                if state.rates.failed {
+                    Text(state.t("Gagal memperbarui kurs. Cek koneksi internet.", "Could not update rates. Check your connection."))
+                        .foregroundStyle(.secondary)
+                }
+                Button(state.t("Perbarui sekarang", "Update now")) { Task { await state.rates.refresh(force: true) } }
+                    .disabled(!autoRates)
             }
             Section(state.t("Pengingat (H-7, H-3, H-1)", "Reminders (7, 3 and 1 day before)")) {
                 Picker(state.t("Jam", "Time"), selection: $hour) {
@@ -45,6 +60,7 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .onChange(of: hour) { state.reschedule(context) }
+        .onChange(of: autoRates) { Task { await state.rates.refresh() } }
         .onChange(of: state.language) { state.reschedule(context) }
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.commaSeparatedText, .plainText], onCompletion: load)
         .sheet(item: $imported) { ImportView(rows: $0.rows) }

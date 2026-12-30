@@ -99,6 +99,9 @@ struct SubscriptionListView: View {
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text(formatMoney(effectiveMoney(info))).font(.body.weight(.medium)).monospacedDigit()
+                if let approx = state.approximately(effectiveMoney(info)) {
+                    Text(approx).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                }
                 Text(date.map { relativeDue($0, today: state.today, state.language) } ?? "—")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
@@ -129,6 +132,11 @@ struct SubscriptionListView: View {
         nextChargeDate(for: info, onOrAfter: state.today, calendar: appCalendar)
     }
 
+    private func comparable(_ record: SubscriptionRecord) -> Decimal {
+        let money = effectiveMoney(record.info)
+        return convert(money, to: state.currency, rates: state.rates.rates)?.amount ?? money.amount
+    }
+
     private var visible: [SubscriptionRecord] {
         records
             .filter { filter == nil || $0.statusRaw == filter?.rawValue }
@@ -136,7 +144,7 @@ struct SubscriptionListView: View {
             .sorted { a, b in
                 switch order {
                 case .name: a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
-                case .price: effectiveMoney(a.info).amount > effectiveMoney(b.info).amount
+                case .price: comparable(a) > comparable(b)
                 case .next: (next(a.info) ?? .distantFuture, a.name) < (next(b.info) ?? .distantFuture, b.name)
                 }
             }

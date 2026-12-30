@@ -18,7 +18,9 @@ struct SubscriptionForm: View {
 
     init(record: SubscriptionRecord?) {
         self.record = record
-        _draft = State(initialValue: record.map { SubscriptionDraft($0.info) } ?? SubscriptionDraft())
+        var fresh = SubscriptionDraft()
+        fresh.currency = UserDefaults.standard.string(forKey: "currency") ?? "IDR"
+        _draft = State(initialValue: record.map { SubscriptionDraft($0.info) } ?? fresh)
         _methodID = State(initialValue: record?.method?.id)
         let name = record?.name ?? ""
         _service = State(initialValue: name.isEmpty ? "" : serviceNames.contains(name) ? name : Self.other)
@@ -63,6 +65,10 @@ struct SubscriptionForm: View {
         return "\(info.name) · \(formatMoney(Money(amount: info.price, currency: info.currency))) · \(info.cycle.label(state.language))"
     }
 
+    private var priceApproximation: String? {
+        parseAmount(draft.priceText).flatMap { state.approximately(Money(amount: $0, currency: draft.currency)) }
+    }
+
     private var form: some View {
         Form {
             Section {
@@ -88,8 +94,12 @@ struct SubscriptionForm: View {
                         let formatted = formatPriceInput(new, currency: draft.currency)
                         if formatted != new { draft.priceText = formatted }
                     }
+                if let approx = priceApproximation {
+                    LabeledContent(state.t("Kira-kira", "About"), value: approx)
+                }
                 if draft.currency != "IDR" {
-                    TextField(state.t("Perkiraan Rp (opsional)", "Estimate in Rp (optional)"), text: $draft.estimateText, prompt: Text("0"))
+                    TextField(state.t("Tagihan asli dalam Rp (opsional)", "Actual charge in Rp (optional)"), text: $draft.estimateText,
+                              prompt: Text(state.t("otomatis", "automatic")))
                         .monospacedDigit()
                         .onChange(of: draft.estimateText) { _, new in
                             let formatted = formatPriceInput(new, currency: "IDR")
@@ -127,8 +137,7 @@ struct SubscriptionForm: View {
     }
 
     private var currencies: [String] {
-        let common = ["IDR", "USD", "EUR", "SGD", "GBP", "JPY", "AUD", "MYR"]
-        return common.contains(draft.currency) ? common : common + [draft.currency]
+        commonCurrencies.contains(draft.currency) ? commonCurrencies : commonCurrencies + [draft.currency]
     }
 
     private var cycles: [BillingCycle] {

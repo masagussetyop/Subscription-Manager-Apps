@@ -25,7 +25,7 @@ Pemakai pertama adalah pembuatnya sendiri. Fase 1 lalu dirilis open source.
 - Mencatat saldo atau menyambung ke bank.
 - App iPhone, ekspor kalender, sinkronisasi cloud, akun.
 - Import dari screenshot atau rekening koran.
-- Konversi kurs otomatis.
+- ~~Konversi kurs otomatis.~~ Diubah 2026-12-30 atas permintaan pengguna: kurs diambil otomatis dari Frankfurter dan bisa dimatikan.
 - Menandai tagihan "sudah dibayar". **[usul]**
 
 Gagal kalau: pengingat terlewat padahal Mac menyala, angka per kartu salah, atau mengisi data terasa lebih repot daripada Sheet.

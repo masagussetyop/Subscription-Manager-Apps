@@ -20,6 +20,7 @@ struct SubscriptionManagerApp: App {
         let state = AppState()
         state.reschedule(container.mainContext)
         _state = State(initialValue: state)
+        Task { await state.rates.refresh() }
         let context = container.mainContext
         for (center, name) in [(NotificationCenter.default, Notification.Name.NSCalendarDayChanged),
                                (NSWorkspace.shared.notificationCenter, NSWorkspace.didWakeNotification),
@@ -30,6 +31,7 @@ struct SubscriptionManagerApp: App {
                 MainActor.assumeIsolated {
                     state.today = Date()
                     state.reschedule(context)
+                    Task { await state.rates.refresh() }
                 }
             }
         }

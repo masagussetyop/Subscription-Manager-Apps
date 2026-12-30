@@ -17,11 +17,15 @@ struct SummaryView: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 HStack(spacing: 12) {
-                    metric(state.t("Disiapkan 7 hari", "Due in 7 days"), total(due), "calendar.badge.clock")
-                    metric(state.t("Per bulan", "Per month"), total(monthlyTotals(subs)), "calendar")
-                    metric(state.t("Per tahun", "Per year"), total(yearlyTotals(subs)), "chart.line.uptrend.xyaxis")
+                    metric(state.t("Disiapkan 7 hari", "Due in 7 days"), state.total(due), "calendar.badge.clock")
+                    metric(state.t("Per bulan", "Per month"), state.total(monthlyTotals(subs)), "calendar")
+                    metric(state.t("Per tahun", "Per year"), state.total(yearlyTotals(subs)), "chart.line.uptrend.xyaxis")
                 }
                 .fixedSize(horizontal: false, vertical: true)
+
+                if let note = rateNote(subs) {
+                    Text(note).font(.caption).foregroundStyle(.secondary).padding(.top, -16)
+                }
 
                 section(state.t("Perlu disiapkan per kartu", "To set aside per card")) {
                     if needs.isEmpty {
@@ -40,7 +44,7 @@ struct SummaryView: View {
                                     .font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
                             }
                             Spacer()
-                            Text(formatTotals(need.totals)).font(.title3.weight(.semibold)).monospacedDigit()
+                            Text(state.total(need.totals)).font(.title3.weight(.semibold)).monospacedDigit()
                         }
                     }
                 }
@@ -57,7 +61,12 @@ struct SummaryView: View {
                                         .font(.subheadline).foregroundStyle(.secondary)
                                 }
                                 Spacer()
-                                Text(formatMoney(charge.money)).monospacedDigit()
+                                VStack(alignment: .trailing, spacing: 2) {
+                                    Text(formatMoney(charge.money)).monospacedDigit()
+                                    if let approx = state.approximately(charge.money) {
+                                        Text(approx).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                                    }
+                                }
                             }
                         }
                     }
@@ -89,7 +98,15 @@ struct SummaryView: View {
         }
     }
 
-    private func total(_ totals: [String: Decimal]) -> String {
-        totals.isEmpty ? "Rp0" : formatTotals(totals)
+    /// Explains a converted total, or why one could not be converted.
+    private func rateNote(_ subs: [SubscriptionInfo]) -> String? {
+        let foreign = subs.map { effectiveMoney($0) }.filter { $0.currency != state.currency }
+        if foreign.isEmpty { return nil }
+        if foreign.contains(where: { state.approximately($0) == nil }) {
+            return state.t("Sebagian kurs belum tersedia, jadi belum dijumlahkan. Cek Pengaturan.",
+                           "Some rates are unavailable, so those are not added up. Check Settings.")
+        }
+        return state.t("Total dalam \(state.currency) memakai kurs \(state.rates.rates?.date ?? ""); perkiraan.",
+                       "Totals in \(state.currency) use rates from \(state.rates.rates?.date ?? ""); approximate.")
     }
 }

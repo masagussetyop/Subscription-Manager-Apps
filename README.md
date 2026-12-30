@@ -6,7 +6,8 @@ App menu bar macOS untuk mencatat langganan, mengingatkan sebelum ditagih, dan m
 
 - Pengingat H-7, H-3, dan H-1, digabung per kartu dan tanggal.
 - Kebutuhan per kartu untuk 7 hari ke depan di menu bar.
-- Total per bulan dan per tahun.
+- Total per bulan dan per tahun, dalam satu mata uang utama.
+- Mata uang utama bisa dipilih; mata uang lain dikonversi otomatis.
 - Impor dan ekspor CSV (misalnya dari Google Sheet). Contoh: `samples/contoh.csv`.
 - Bahasa Indonesia atau English (Pengaturan > Bahasa).
 - Data disimpan di Mac kamu (`~/Library/Application Support/SubscriptionManager`). Tanpa akun, server, atau telemetry. Nomor kartu tidak pernah diminta.
@@ -34,7 +35,7 @@ Pindahkan app ke folder Applications sebelum menyalakan "Buka saat login".
 
 - Tidak ada notifikasi saat Mac mati, dan bisa terlewat saat Mac tidur.
 - Hanya 64 pengingat terdekat yang dijadwalkan; buka app sesekali agar jadwalnya diperbarui.
-- Tidak ada konversi kurs. Untuk mata uang asing, isi perkiraan Rupiah sendiri.
+- Kurs diambil dari [Frankfurter](https://frankfurter.dev) (acuan Bank Sentral Eropa), jadi hasil konversi hanya perkiraan; kurs kartu bisa berbeda. Tidak ada data kamu yang dikirim, dan bisa dimatikan di Pengaturan.
 - App belum dinotarisasi Apple, jadi salinan hasil unduhan akan diperingatkan Gatekeeper. Build dari source untuk menghindarinya.
 
 ## Logo

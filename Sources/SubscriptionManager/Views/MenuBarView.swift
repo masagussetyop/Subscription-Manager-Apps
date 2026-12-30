@@ -20,7 +20,7 @@ struct MenuBarView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(state.t("Perlu disiapkan (7 hari)", "To set aside (7 days)"))
                     .font(.subheadline).foregroundStyle(.secondary)
-                Text(due.isEmpty ? "Rp0" : formatTotals(due))
+                Text(state.total(due))
                     .font(.system(.title, design: .rounded).weight(.semibold))
                     .monospacedDigit()
             }
@@ -29,7 +29,7 @@ struct MenuBarView: View {
                     Image(systemName: need.method?.kind.icon ?? "questionmark.circle").foregroundStyle(.tint).frame(width: 20)
                     Text(need.method?.name ?? state.t("Tanpa metode", "No method")).lineLimit(1)
                     Spacer()
-                    Text(formatTotals(need.totals)).monospacedDigit()
+                    Text(state.total(need.totals)).monospacedDigit()
                 }
             }
             if !upcoming.isEmpty {

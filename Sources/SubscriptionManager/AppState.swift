@@ -39,6 +39,26 @@ enum AppSection: String, CaseIterable, Identifiable {
     }
     let scheduler = NotificationScheduler()
     let logos = LogoStore()
+    let rates = RateStore()
+    /// Totals are shown in this currency, and new subscriptions start with it.
+    var currency = UserDefaults.standard.string(forKey: "currency") ?? "IDR" {
+        didSet { UserDefaults.standard.set(currency, forKey: "currency") }
+    }
+
+    func converted(_ totals: [String: Decimal]) -> [String: Decimal] {
+        convertedTotals(totals, to: currency, rates: rates.rates)
+    }
+
+    /// One line for a total in the default currency.
+    func total(_ totals: [String: Decimal]) -> String {
+        totals.isEmpty ? formatMoney(Money(amount: 0, currency: currency)) : formatTotals(converted(totals))
+    }
+
+    /// "≈ Rp320.000" under a price in another currency; nil when none is needed or no rate is known.
+    func approximately(_ money: Money) -> String? {
+        guard money.currency != currency, let value = convert(money, to: currency, rates: rates.rates) else { return nil }
+        return "≈ " + formatMoney(value)
+    }
 
     func t(_ indonesian: String, _ english: String) -> String { language.pick(indonesian, english) }
 
