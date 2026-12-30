@@ -62,6 +62,7 @@ struct SubscriptionListView: View {
                 }
                 deleting = nil
             }
+            Button("Batal", role: .cancel) { deleting = nil }
         }
     }
 

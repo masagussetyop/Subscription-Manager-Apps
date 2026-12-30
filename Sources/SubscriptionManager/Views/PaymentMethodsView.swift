@@ -40,6 +40,7 @@ struct PaymentMethodsView: View {
                 }
                 deleting = nil
             }
+            Button("Batal", role: .cancel) { deleting = nil }
         } message: {
             Text("Langganan yang memakainya tetap ada sebagai \"Tanpa metode\".")
         }
