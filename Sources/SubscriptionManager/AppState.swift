@@ -50,12 +50,19 @@ enum AppSection: String, CaseIterable, Identifiable {
     }
 
     /// Unpaid charges count as missed only from the month this was first used.
-    let trackingSince: Date = {
+    private(set) var trackingSince: Date = {
         if let saved = UserDefaults.standard.object(forKey: "trackingSince") as? Date { return saved }
         let start = appCalendar.dateInterval(of: .month, for: Date())?.start ?? Date()
         UserDefaults.standard.set(start, forKey: "trackingSince")
         return start
     }()
+
+    /// A restored backup brings its own history, so the earlier of the two starts wins.
+    func extendTracking(to date: Date) {
+        guard date < trackingSince else { return }
+        trackingSince = date
+        UserDefaults.standard.set(date, forKey: "trackingSince")
+    }
 
     func overdue(_ subs: [SubscriptionInfo]) -> [Charge] {
         overdueCharges(for: subs, since: trackingSince, today: today, calendar: appCalendar)

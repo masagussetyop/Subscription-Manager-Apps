@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var atLogin = SMAppService.mainApp.status == .enabled
     @State private var choosingFile = false
     @State private var imported: CSVFile?
+    @State private var restoring: Backup?
 
     private struct CSVFile: Identifiable {
         let id = UUID()
@@ -93,6 +94,19 @@ struct SettingsView: View {
 
             Section("Data") {
                 LabeledContent {
+                    Button(state.t("Simpan…", "Save…"), action: saveBackup)
+                } label: {
+                    Text(state.t("Backup", "Back up"))
+                    Text(state.t("Semua langganan, metode bayar, dan centang dalam satu file.",
+                                 "Every subscription, payment method and tick in one file."))
+                }
+                LabeledContent {
+                    Button(state.t("Pulihkan…", "Restore…"), action: openBackup)
+                } label: {
+                    Text(state.t("Pulihkan dari backup", "Restore from a backup"))
+                    Text(state.t("Menambah dan memperbarui, tidak menghapus.", "Adds and updates, never deletes."))
+                }
+                LabeledContent {
                     Button(state.t("Impor…", "Import…")) { choosingFile = true }
                 } label: {
                     Text(state.t("Impor CSV", "Import CSV"))
@@ -118,6 +132,14 @@ struct SettingsView: View {
         .onChange(of: state.language) { state.reschedule(context) }
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.commaSeparatedText, .plainText], onCompletion: load)
         .sheet(item: $imported) { ImportView(rows: $0.rows) }
+        .alert(state.t("Pulihkan backup ini?", "Restore this backup?"), isPresented: Binding(
+            get: { restoring != nil }, set: { if !$0 { restoring = nil } }), presenting: restoring) { backup in
+            Button(state.t("Pulihkan", "Restore")) { restore(backup) }
+            Button(state.t("Batal", "Cancel"), role: .cancel) {}
+        } message: { backup in
+            Text(state.t("\(backup.subscriptions.count) langganan dan \(backup.methods.count) metode bayar. Data dengan ID yang sama akan ditimpa.",
+                         "\(backup.subscriptions.count) subscriptions and \(backup.methods.count) payment methods. Entries with the same ID are overwritten."))
+        }
     }
 
     /// "2026-12-30" reads as "30 Desember 2026".
@@ -156,6 +178,41 @@ struct SettingsView: View {
             try writeCSV(exportRows(subs, calendar: appCalendar)).write(to: url, atomically: true, encoding: .utf8)
         } catch {
             state.errorMessage = state.t("Gagal mengekspor", "Could not export") + ": \(error.localizedDescription)"
+        }
+    }
+
+    private func saveBackup() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.json]
+        panel.nameFieldStringValue = "langganan-backup-\(dayKey(Date(), calendar: appCalendar)).json"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try Backup.make(context, trackingSince: state.trackingSince).write(to: url, options: .atomic)
+        } catch {
+            state.errorMessage = state.t("Gagal menyimpan backup", "Could not save the backup") + ": \(error.localizedDescription)"
+        }
+    }
+
+    // A panel, not a second .fileImporter: SwiftUI honours only one per view.
+    private func openBackup() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            restoring = try Backup.read(Data(contentsOf: url))
+        } catch {
+            state.errorMessage = state.t("File backup tidak bisa dibaca", "Could not read the backup file") + ": \(error.localizedDescription)"
+        }
+    }
+
+    private func restore(_ backup: Backup) {
+        do {
+            try backup.restore(into: context)
+            if let since = backup.trackingSince { state.extendTracking(to: since) }
+            state.save(context)
+        } catch {
+            context.rollback()
+            state.errorMessage = state.t("Gagal memulihkan", "Could not restore") + ": \(error.localizedDescription)"
         }
     }
 
