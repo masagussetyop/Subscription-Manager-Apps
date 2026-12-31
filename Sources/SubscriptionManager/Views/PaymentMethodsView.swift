@@ -10,10 +10,22 @@ struct PaymentMethodsView: View {
     @State private var adding = false
     @State private var editing: PaymentMethodRecord?
     @State private var deleting: PaymentMethodRecord?
+    @State private var selecting = false
+    @State private var selected: Set<UUID> = []
+    @State private var deletingMany = false
 
     var body: some View {
         content
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if selecting {
+                    SelectionBar(selected: $selected, shown: methods.map(\.id), delete: { deletingMany = true }, done: stopSelecting)
+                }
+            }
             .toolbar {
+                Button(state.t("Pilih", "Select"), systemImage: "checklist") {
+                    if selecting { stopSelecting() } else { selecting = true }
+                }
+                .disabled(methods.isEmpty)
                 Button(state.t("Tambah", "Add"), systemImage: "plus") { adding = true }
             }
             .sheet(isPresented: $adding) { MethodForm(record: nil) }
@@ -33,6 +45,29 @@ struct PaymentMethodsView: View {
                 Text(state.t("Langganan yang memakainya tetap ada sebagai \"Tanpa metode\".",
                              "Subscriptions using it are kept as \"No method\"."))
             }
+            .confirmationDialog(state.t("Hapus \(picked.count) metode pembayaran?", "Delete \(picked.count) payment methods?"),
+                                isPresented: $deletingMany) {
+                Button(state.t("Hapus", "Delete"), role: .destructive, action: deletePicked)
+                Button(state.t("Batal", "Cancel"), role: .cancel) {}
+            } message: {
+                Text(picked.map(\.name).joined(separator: ", ") + "\n"
+                     + state.t("Langganan yang memakainya tetap ada sebagai \"Tanpa metode\". Tidak bisa dibatalkan.",
+                               "Subscriptions using them are kept as \"No method\". This cannot be undone."))
+            }
+    }
+
+    private var picked: [PaymentMethodRecord] { methods.filter { selected.contains($0.id) } }
+
+    private func stopSelecting() {
+        selecting = false
+        selected = []
+    }
+
+    private func deletePicked() {
+        let keys = picked.map { methodLogoKey($0.id) }
+        picked.forEach(context.delete)
+        if state.save(context) { keys.forEach(state.logos.forget) }
+        stopSelecting()
     }
 
     @ViewBuilder private var content: some View {
@@ -69,8 +104,7 @@ struct PaymentMethodsView: View {
                         ForEach(list) { method in
                             if method.id != list.first?.id { Divider().padding(.leading, 48) }
                             row(method)
-                                .contentShape(Rectangle())
-                                .onTapGesture(count: 2) { editing = method }
+                                .modifier(SelectableRow(id: method.id, selecting: selecting, selected: $selected) { editing = method })
                                 .contextMenu { actions(method) }
                         }
                     }
@@ -108,9 +142,12 @@ struct PaymentMethodsView: View {
     }
 
     @ViewBuilder private func actions(_ method: PaymentMethodRecord) -> some View {
-        Button(state.t("Ubah…", "Edit…"), systemImage: "pencil") { editing = method }
-        Divider()
-        Button(state.t("Hapus", "Delete"), systemImage: "trash", role: .destructive) { deleting = method }
+        Group {
+            Button(state.t("Ubah", "Edit"), systemImage: "pencil") { editing = method }
+            Divider()
+            Button(state.t("Hapus", "Delete"), systemImage: "trash", role: .destructive) { deleting = method }
+        }
+        .labelStyle(.titleAndIcon)
     }
 
     @ViewBuilder private func balanceColumn(_ method: PaymentMethodRecord) -> some View {

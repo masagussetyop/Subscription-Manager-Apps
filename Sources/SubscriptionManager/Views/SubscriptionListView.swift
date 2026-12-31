@@ -14,10 +14,18 @@ struct SubscriptionListView: View {
     @State private var editing: SubscriptionRecord?
     @State private var sharing: SubscriptionRecord?
     @State private var deleting: SubscriptionRecord?
+    @State private var selecting = false
+    @State private var selected: Set<UUID> = []
+    @State private var deletingMany = false
 
     var body: some View {
         // Not a List: on macOS its table gives a newly inserted row the default height until scrolled.
         content
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if selecting {
+                SelectionBar(selected: $selected, shown: visible.map(\.id), delete: { deletingMany = true }, done: stopSelecting)
+            }
+        }
         .searchable(text: $search, prompt: state.t("Cari", "Search"))
         .toolbar {
             Picker(state.t("Status", "Status"), selection: $filter) {
@@ -27,6 +35,10 @@ struct SubscriptionListView: View {
             Picker(state.t("Urutkan", "Sort by"), selection: $order) {
                 ForEach(Order.allCases, id: \.self) { Text(label($0)).tag($0) }
             }
+            Button(state.t("Pilih", "Select"), systemImage: "checklist") {
+                if selecting { stopSelecting() } else { selecting = true }
+            }
+            .disabled(records.isEmpty)
             Button(state.t("Tambah", "Add"), systemImage: "plus") { state.addingNew = true }
         }
         .sheet(item: $editing) { SubscriptionForm(record: $0) }
@@ -42,6 +54,25 @@ struct SubscriptionListView: View {
             }
             Button(state.t("Batal", "Cancel"), role: .cancel) { deleting = nil }
         }
+        .confirmationDialog(state.t("Hapus \(picked.count) langganan?", "Delete \(picked.count) subscriptions?"), isPresented: $deletingMany) {
+            Button(state.t("Hapus", "Delete"), role: .destructive) {
+                picked.forEach(context.delete)
+                state.save(context)
+                stopSelecting()
+            }
+            Button(state.t("Batal", "Cancel"), role: .cancel) {}
+        } message: {
+            Text(picked.map(\.info.title).joined(separator: ", ") + "\n"
+                 + state.t("Tidak bisa dibatalkan.", "This cannot be undone."))
+        }
+    }
+
+    /// Only what is both ticked and on screen.
+    private var picked: [SubscriptionRecord] { visible.filter { selected.contains($0.id) } }
+
+    private func stopSelecting() {
+        selecting = false
+        selected = []
     }
 
     @ViewBuilder private var content: some View {
@@ -87,8 +118,7 @@ struct SubscriptionListView: View {
                         ForEach(list) { record in
                             if record.id != list.first?.id { Divider().padding(.leading, 48) }
                             row(record)
-                                .contentShape(Rectangle())
-                                .onTapGesture(count: 2) { editing = record }
+                                .modifier(SelectableRow(id: record.id, selecting: selecting, selected: $selected) { editing = record })
                                 .contextMenu { actions(record) }
                         }
                     }
@@ -148,8 +178,12 @@ struct SubscriptionListView: View {
     }
 
     @ViewBuilder private func actions(_ record: SubscriptionRecord) -> some View {
-        Button(state.t("Ubah", "Edit"), systemImage: "pencil") { editing = record }
-        Button(state.t("Hapus", "Delete"), systemImage: "trash", role: .destructive) { deleting = record }
+        Group {
+            Button(state.t("Ubah", "Edit"), systemImage: "pencil") { editing = record }
+            Divider()
+            Button(state.t("Hapus", "Delete"), systemImage: "trash", role: .destructive) { deleting = record }
+        }
+        .labelStyle(.titleAndIcon)
     }
 
     private func label(_ order: Order) -> String {
