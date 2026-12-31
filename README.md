@@ -128,6 +128,22 @@ In the Shortcuts app, **Due in 7 days** and **Monthly cost** read your totals wi
 
 For the widget, touch and hold the Home Screen, choose **Edit > Add Widget** and pick **Subscriptions**. Calendar sync is under **More > Settings**.
 
+## Web (beta)
+
+`site/app` is a web version for Windows, Android, iPhone or any browser. It can be installed to the home screen and works offline.
+
+- Your data stays in the browser. No account, no server. Clearing site data removes it, so save a backup now and then.
+- It reads and writes the same backup file as the Mac app. Importing on the web **replaces** what is there; restoring on the Mac adds and updates.
+- It has subscriptions, payment methods, the calendar, paid ticks, Skip and `.ics` export. It does not have reminders, charts, CSV import, logo download, or editing how a shared bill is split (your share is still counted).
+
+Run it locally, then open http://127.0.0.1:8765/app/:
+
+```bash
+python3 -m http.server 8765 --bind 127.0.0.1 --directory site
+```
+
+Tests: `node --test web-tests/*.test.mjs`. Billing rules are checked against reference data made by the Swift code (`UPDATE_WEB_FIXTURES=1 swift test`).
+
 ## Import from a spreadsheet
 
 Export your sheet as CSV, then use **Settings > Import CSV**. You can match the columns and preview the result before anything is added. These headers are recognised automatically:
