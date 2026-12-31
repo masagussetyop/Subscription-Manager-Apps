@@ -77,16 +77,46 @@ details{border-bottom:1px solid var(--line);padding:20px 0}
 summary{cursor:pointer;font-weight:600}
 details p{color:var(--soft);margin-top:12px}
 .faq a,footer a{color:var(--link)}
+.cards.three{grid-template-columns:repeat(3,1fr)}
+ol.cards{list-style:none;margin:0;padding:0}
+section:not(.alt) .card{background:var(--gray)}
+.card .num{display:block;font-size:var(--headline);font-weight:600;line-height:1;color:var(--blue);margin-bottom:20px}
+.row{display:grid;grid-template-columns:2fr 3fr;gap:48px;align-items:center;margin-bottom:72px}
+.row.flip{grid-template-columns:3fr 2fr}
+.row.flip img{order:-1}
+.row h3{font-size:calc(var(--title) + 7px);margin-bottom:12px}
+.row p{color:var(--soft);font-size:var(--intro);line-height:1.38}
+.row ul{margin:20px 0 0;padding-left:20px}
+.row li{margin-top:8px}
+.row img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line);box-shadow:0 18px 40px -24px rgba(0,0,0,.35);background:#fff}
+.table{max-width:780px;margin:0 auto;overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:16px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-weight:600}
+tbody th{font-weight:600}
+tbody td{color:var(--soft)}
+tbody td:last-child{color:var(--ink);background:var(--gray)}
+.actions.after{margin-top:40px}
+section.alt .sim{background:var(--white)}
+section.alt .status{background:var(--gray)}
 footer{background:var(--gray);color:var(--soft);font-size:12px;letter-spacing:-.01em;text-align:center;padding:20px 22px 32px}
 
 @media (max-width:1068px){:root{--hero:64px;--headline:40px;--intro:19px;--title:19px;--pad:96px}}
-@media (max-width:760px){nav .link{display:none}}
+@media (max-width:860px){nav .link{display:none}}
+@media (max-width:900px){
+  .cards.three{grid-template-columns:1fr}
+  .row,.row.flip{grid-template-columns:1fr;gap:24px;margin-bottom:56px}
+  .row.flip img{order:0}
+}
 @media (max-width:734px){
   :root{--hero:40px;--headline:32px;--intro:19px;--title:19px;--pad:72px}
   .hero{padding-top:48px}
   .hero img{width:88px;height:88px}
   .head{margin-bottom:40px}
   .cards{grid-template-columns:1fr}
+  table{font-size:14px;table-layout:fixed}
+  th,td{padding:12px 6px}
+  thead td{width:39%}
   .card{padding:28px}
   .card b,.money{font-size:40px}
   .screen{padding:6px;border-radius:12px 12px 3px 3px}
@@ -100,9 +130,10 @@ footer{background:var(--gray);color:var(--soft);font-size:12px;letter-spacing:-.
 <body>
 <nav aria-label="Main"><div class="wrap">
   <a class="brand" href="#top"><img src="icon.png" alt="">Subscription Manager</a>
-  <a class="link" href="#tampilan" data-id="Tampilan">Screens</a>
-  <a class="link" href="#saldo" data-id="Saldo">Balance</a>
+  <a class="link" href="#cara" data-id="Cara kerja">How it works</a>
+  <a class="link" href="#fitur" data-id="Fitur">Features</a>
   <a class="link" href="#privasi" data-id="Privasi">Privacy</a>
+  <a class="link" href="#pasang" data-id="Pasang">Install</a>
   <a class="link" href="#tanya" data-id="Tanya jawab">FAQ</a>
   <div class="seg lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="id" aria-pressed="false">ID</button></div>
   <a class="button" href="https://github.com/masagussetyop/Subscription-Manager-Apps/releases/latest/download/SubscriptionManager.dmg" data-id="Unduh">Download</a>
@@ -118,6 +149,30 @@ footer{background:var(--gray);color:var(--soft);font-size:12px;letter-spacing:-.
   </div>
   <p class="note" data-id="Gratis dan open source · macOS 14 ke atas · Apple silicon dan Intel">Free and open source · macOS 14 or later · Apple silicon and Intel</p>
 </div>
+
+<section id="masalah" class="alt">
+  <div class="head">
+    <p class="kicker" data-id="Pernah begini?">Sound familiar?</p>
+    <h2 data-id="Langganan gampang dimulai. &lt;span&gt;Gampang juga terlupa.&lt;/span&gt;">Subscriptions are easy to start. <span>And easy to forget.</span></h2>
+  </div>
+  <div class="cards three">
+    <div class="card"><h3 data-id="Tagihan yang tiba-tiba">A charge out of nowhere</h3><p data-id="Baru tahu setelah uangnya terpotong, untuk layanan yang mau kamu hentikan.">You find out after the money has left, for something you meant to cancel.</p></div>
+    <div class="card"><h3 data-id="Pembayaran gagal">A declined payment</h3><p data-id="Saldo kartu kurang sedikit, layanan pun mati saat sedang dipakai.">The card was short by a little, and the service stops when you need it.</p></div>
+    <div class="card"><h3 data-id="Catatan yang tak dibuka">A list nobody opens</h3><p data-id="Spreadsheet-nya ada entah di mana, dan tidak mengingatkan apa pun.">The spreadsheet is somewhere. It does not remind you of anything.</p></div>
+  </div>
+</section>
+
+<section id="cara">
+  <div class="head">
+    <p class="kicker" data-id="Cara kerja">How it works</p>
+    <h2 data-id="Isi sekali. &lt;span&gt;Selanjutnya tinggal centang.&lt;/span&gt;">Set up once. <span>Then just tick.</span></h2>
+  </div>
+  <ol class="cards three">
+    <li class="card"><span class="num">1</span><h3 data-id="Masukkan yang kamu bayar">Add what you pay for</h3><p data-id="Pilih layanan umum atau ketik sendiri, klik tanggal di kalender, atau impor CSV.">Pick a common service or type your own, click a date on the calendar, or import a CSV.</p></li>
+    <li class="card"><span class="num">2</span><h3 data-id="Beri nama kartumu">Name your cards</h3><p data-id="Cukup nama panggilan. Isi saldonya kalau mau diperingatkan saat kurang.">A nickname is enough. Add a balance if you want to be warned when it runs short.</p></li>
+    <li class="card"><span class="num">3</span><h3 data-id="Diingatkan, lalu centang">Get reminded, tick it off</h3><p data-id="Notifikasi datang sebelum tagihan. Tandai sudah dibayar, selesai.">A notification arrives before the charge. Mark it as paid and it is done.</p></li>
+  </ol>
+</section>
 
 <section id="tampilan" class="alt">
   <div class="head">
@@ -138,7 +193,30 @@ footer{background:var(--gray);color:var(--soft);font-size:12px;letter-spacing:-.
   </div>
 </section>
 
-<section id="saldo">
+<section id="fitur">
+  <div class="head">
+    <p class="kicker" data-id="Fitur">Features</p>
+    <h2 data-id="Lebih dari daftar. &lt;span&gt;Hitungannya otomatis.&lt;/span&gt;">More than a list. <span>It does the counting.</span></h2>
+  </div>
+  <div class="row">
+    <div><h3 data-id="Tahu kartu mana yang kurang">Know which card is short</h3><p data-id="Tiap kartu debit, kredit, atau e-wallet menampilkan yang harus ditanggungnya.">Each debit card, credit card or e-wallet shows what it has to cover.</p><ul><li data-id="Peringatan kalau saldo tidak cukup untuk 30 hari ke depan">Warns when the balance will not cover the next 30 days</li><li data-id="Saldo berkurang saat tagihan dicentang">Balance goes down as you tick charges</li><li data-id="Menu bar menampilkan yang perlu disiapkan minggu ini">The menu bar shows what to set aside this week</li></ul></div>
+    <img data-shot-name="metode" src="en-metode.jpg" width="1040" height="732" loading="lazy" alt="Payment Methods screen: balance and shortfall per card">
+  </div>
+  <div class="row flip">
+    <div><h3 data-id="Lihat larinya ke mana">See where it goes</h3><p data-id="Pembayaran per bulan dan biaya per kategori, tanpa menyusun rumus.">Payments per month and cost by category, without building a formula.</p><ul><li data-id="Grafik batang, garis, atau area untuk 6 atau 12 bulan">Bar, line or area chart over 6 or 12 months</li><li data-id="Anggaran bulanan yang kamu tentukan">A monthly budget you set yourself</li><li data-id="Mata uang lain dikonversi ke mata uangmu">Other currencies converted to yours</li></ul></div>
+    <img data-shot-name="riwayat" src="en-riwayat.jpg" width="1040" height="732" loading="lazy" alt="History screen: payment chart and cost by category">
+  </div>
+  <div class="cards three small">
+    <div class="card"><h3 data-id="Akun patungan">Shared accounts</h3><p data-id="Bagi rata atau sesuai nominal, lihat siapa yang sudah bayar, dan salin pesan pengingat.">Split evenly or by amount, see who has paid, and copy a reminder message.</p></div>
+    <div class="card"><h3 data-id="Masa coba gratis">Free trials</h3><p data-id="Masa coba dilacak sampai habis, lalu jadi langganan aktif.">A trial is tracked until it ends, then becomes an active subscription.</p></div>
+    <div class="card"><h3 data-id="Widget desktop">Desktop widget</h3><p data-id="Tagihan berikutnya dan total minggu ini, tanpa membuka app.">The next charges and this week’s total, without opening the app.</p></div>
+    <div class="card"><h3 data-id="Kalendermu">Your calendar</h3><p data-id="Sinkron satu arah, opsional, ke iCloud, Google, atau Outlook.">Optional one-way sync to iCloud, Google or Outlook.</p></div>
+    <div class="card"><h3 data-id="Cicilan dan sekali bayar">Instalments and one-offs</h3><p data-id="Berulang, sejumlah kali bayar, atau sekali saja.">Recurring, a set number of payments, or a single charge.</p></div>
+    <div class="card"><h3 data-id="Mudah dibatalkan">Easy to undo</h3><p data-id="Batalkan hapus, pulihkan dalam 30 hari, atau muat backup.">Undo a deletion, restore it for 30 days, or load a backup.</p></div>
+  </div>
+</section>
+
+<section id="saldo" class="alt">
   <div class="head">
     <p class="kicker" data-id="Peringatan saldo">Balance warning</p>
     <h2 data-id="Geser tanggalnya.&lt;br&gt;&lt;span&gt;Lihat saldonya habis.&lt;/span&gt;">Drag the date.<br><span>Watch the balance run out.</span></h2>
@@ -156,6 +234,24 @@ footer{background:var(--gray);color:var(--soft);font-size:12px;letter-spacing:-.
   </div>
 </section>
 
+<section id="banding">
+  <div class="head">
+    <p class="kicker" data-id="Perbandingan">Compare</p>
+    <h2 data-id="Selama ini pakai spreadsheet?">Coming from a spreadsheet?</h2>
+    <p class="sub" data-id="Bawa saja: ekspor sebagai CSV lalu impor.">Bring it along: export it as CSV and import it.</p>
+  </div>
+  <div class="table"><table>
+    <thead><tr><td></td><th scope="col" data-id="Spreadsheet">Spreadsheet</th><th scope="col" data-id="App ini">This app</th></tr></thead>
+    <tbody>
+      <tr><th scope="row" data-id="Mengingatkan sebelum ditagih">Reminds you before a charge</th><td data-id="Harus kamu atur sendiri">You set it up</td><td data-id="Sudah ada">Built in</td></tr>
+      <tr><th scope="row" data-id="Memperingatkan saldo kurang">Warns that a card is short</th><td data-id="Dengan rumus buatanmu">With your own formulas</td><td data-id="Sudah ada">Built in</td></tr>
+      <tr><th scope="row" data-id="Tanggal tagih berikutnya">Next billing date</th><td data-id="Diperbarui manual">Updated by hand</td><td data-id="Dihitung otomatis">Calculated</td></tr>
+      <tr><th scope="row" data-id="Membagi tagihan patungan">Split a shared bill</th><td data-id="Manual">By hand</td><td data-id="Sudah ada">Built in</td></tr>
+      <tr><th scope="row" data-id="Bisa dibuka di semua perangkat">Open from any device</th><td data-id="Ya">Yes</td><td data-id="Hanya Mac">Mac only</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
 <section id="privasi" class="alt">
   <div class="head">
     <p class="kicker" data-id="Privasi">Privacy</p>
@@ -170,9 +266,26 @@ footer{background:var(--gray);color:var(--soft);font-size:12px;letter-spacing:-.
   </div>
 </section>
 
-<section id="tanya">
+<section id="pasang">
+  <div class="head">
+    <p class="kicker" data-id="Pasang">Install</p>
+    <h2 data-id="Siap dalam tiga langkah.">Ready in three steps.</h2>
+  </div>
+  <ol class="cards three">
+    <li class="card"><span class="num">1</span><h3 data-id="Unduh">Download</h3><p data-id="Ambil file DMG. Berjalan di macOS 14 ke atas, Apple silicon maupun Intel.">Get the DMG. It runs on macOS 14 or later, Apple silicon or Intel.</p></li>
+    <li class="card"><span class="num">2</span><h3 data-id="Geser ke Applications">Drag to Applications</h3><p data-id="Buka DMG lalu geser app-nya.">Open the DMG and drag the app across.</p></li>
+    <li class="card"><span class="num">3</span><h3 data-id="Izinkan sekali">Allow it once</h3><p data-id="macOS menahan pembukaan pertama. Masuk ke System Settings, Privacy &amp;amp; Security, lalu Open Anyway.">macOS blocks the first launch. Go to System Settings, Privacy &amp; Security, then Open Anyway.</p></li>
+  </ol>
+  <div class="actions after"><a class="button" href="https://github.com/masagussetyop/Subscription-Manager-Apps/releases/latest/download/SubscriptionManager.dmg" data-id="Unduh untuk Mac">Download for Mac</a><a class="button ghost" href="https://github.com/masagussetyop/Subscription-Manager-Apps" data-id="Baca kodenya">Read the code</a></div>
+</section>
+
+<section id="tanya" class="alt">
   <div class="head"><h2 data-id="Pertanyaan yang sering muncul.">Questions people ask.</h2></div>
   <div class="faq">
+    <details><summary data-id="Perlu memasukkan nomor kartu?">Do I need to enter card numbers?</summary><p data-id="Tidak. App tidak pernah memintanya. Cukup nama panggilan seperti “BCA Debit”.">No. The app never asks for them. A nickname such as “BCA Debit” is enough.</p></details>
+    <details><summary data-id="Apakah membaca rekening bank saya?">Does it read my bank account?</summary><p data-id="Tidak. Saldo adalah angka yang kamu ketik sendiri. Tidak ada yang terhubung ke bank.">No. Balances are numbers you type in yourself. Nothing is connected to a bank.</p></details>
+    <details><summary data-id="Bisa pindah ke Mac lain?">Can I move to another Mac?</summary><p data-id="Bisa. Simpan backup sebagai satu file JSON lalu pulihkan di Mac lain.">Yes. Save a backup as one JSON file and restore it on the other Mac.</p></details>
+    <details><summary data-id="Bahasanya apa saja?">Which languages does it speak?</summary><p data-id="Indonesia dan Inggris. Bawaannya Indonesia; bisa diganti di Pengaturan.">Indonesian and English. It starts in Indonesian; switch in Pengaturan, then Bahasa.</p></details>
     <details><summary data-id="macOS bilang app tidak bisa diverifikasi. Bagaimana?">macOS says it cannot verify the app. What now?</summary><p data-id="App ini belum dinotarisasi Apple. Coba buka sekali, lalu masuk ke System Settings &amp;gt; Privacy &amp;amp; Security dan pilih Open Anyway. Lakukan hanya kalau kamu mengunduhnya dari situs ini atau halaman GitHub-nya.">The app is not notarized by Apple yet. Try to open it once, then go to System Settings &gt; Privacy &amp; Security and choose Open Anyway. Only do this if you downloaded it from this site or its GitHub page.</p></details>
     <details><summary data-id="Apakah gratis?">Is it free?</summary><p data-id="Ya. Kode sumbernya tersedia dengan lisensi MIT.">Yes. The source code is available under the MIT licence.</p></details>
     <details><summary data-id="Sudah bisa diunduh?">Can I download it?</summary><p data-id="Bisa. &lt;a href=&quot;https://github.com/masagussetyop/Subscription-Manager-Apps/releases/latest/download/SubscriptionManager.dmg&quot;&gt;Unduh DMG&lt;/a&gt;, buka, lalu geser app ke Applications.">Yes. <a href="https://github.com/masagussetyop/Subscription-Manager-Apps/releases/latest/download/SubscriptionManager.dmg">Download the DMG</a>, open it and drag the app into Applications.</p></details>
@@ -256,6 +369,7 @@ function setLanguage(next) {
   document.documentElement.lang = next;
   document.title = text[next].title;
   document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === next));
+  document.querySelectorAll("[data-shot-name]").forEach(i => i.src = next + "-" + i.dataset.shotName + ".jpg");
   showShot();
   show();
 }
