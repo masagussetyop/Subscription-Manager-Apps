@@ -198,7 +198,7 @@ import SubscriptionCore
     }
 
     /// Ticks, amounts and member payments are filed by billing day, so they move with it.
-    private func moveTicks() {
+    func moveTicks() {
         let members = memberPayments.compactMap { $0.split(separator: "=").first?.split(separator: "|").last.map(String.init) }
         let moves = movedDays(Set(paidDays).union(members), to: info, calendar: appCalendar)
         guard !moves.isEmpty else { return }

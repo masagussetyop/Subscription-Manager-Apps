@@ -34,11 +34,14 @@ public struct Debt: Hashable, Sendable {
 public func shares(of sub: SubscriptionInfo) -> [Share] { shares(of: sub, bill: effectiveMoney(sub)) }
 
 private func shares(of sub: SubscriptionInfo, bill: Money) -> [Share] {
-    let fixed = sub.members.compactMap(\.amount).reduce(0, +)
-    let even = sub.members.filter { $0.amount == nil }.count
+    // Fixed parts are typed in the current currency; a bill from before a currency change is split evenly.
+    let sameCurrency = bill.currency == effectiveMoney(sub).currency
+    let amounts = sub.members.map { sameCurrency ? $0.amount : nil }
+    let fixed = amounts.compactMap { $0 }.reduce(0, +)
+    let even = amounts.filter { $0 == nil }.count
     var each = max(0, bill.amount - fixed) / Decimal(even + 1), rounded = Decimal()
     NSDecimalRound(&rounded, &each, ["IDR", "JPY"].contains(bill.currency) ? 0 : 2, .down)
-    return sub.members.map { Share(member: $0, amount: $0.amount ?? rounded) }
+    return zip(sub.members, amounts).map { Share(member: $0, amount: $1 ?? rounded) }
 }
 
 /// The bill less everyone else's parts, so I absorb any rounding.
@@ -70,21 +73,26 @@ public func periods(for sub: SubscriptionInfo, member: Member, today: Date, ahea
     return days.filter { sub.owes($0) }.sorted()
 }
 
-/// Who still owes me, for billing days up to today.
+/// Who still owes me, for billing days up to today. One entry per currency, so different ones are never added.
 public func debts(for subs: [SubscriptionInfo], today: Date, calendar: Calendar) -> [Debt] {
     let until = dayKey(today, calendar: calendar)
     return subs.flatMap { sub in
-        shares(of: sub).compactMap { share -> Debt? in
-            let days = periods(for: sub, member: share.member, today: today, ahead: 0, calendar: calendar)
-                .filter { $0 <= until && sub.memberPaid[paymentKey(share.member.id, $0)] == nil }
-            guard !days.isEmpty, share.amount > 0 else { return nil }
-            return Debt(sub: sub, member: share.member, days: days,
-                        // Each day at the price it had then.
-                        amount: Money(amount: days.reduce(Decimal()) { sum, day in
-                            sum + (shares(of: sub, bill: billed(sub, on: day))
-                                .first { $0.member.id == share.member.id }?.amount ?? 0)
-                        }, currency: effectiveMoney(sub).currency))
+        sub.members.flatMap { member -> [Debt] in
+            let days = periods(for: sub, member: member, today: today, ahead: 0, calendar: calendar)
+                .filter { $0 <= until && sub.memberPaid[paymentKey(member.id, $0)] == nil }
+            // Each day at the price it had then.
+            let byCurrency = Dictionary(grouping: days) { billed(sub, on: $0).currency }
+            return byCurrency.compactMap { currency, days in
+                let amount = days.reduce(Decimal()) { sum, day in
+                    sum + (shares(of: sub, bill: billed(sub, on: day)).first { $0.member.id == member.id }?.amount ?? 0)
+                }
+                guard amount > 0 else { return nil }
+                return Debt(sub: sub, member: member, days: days, amount: Money(amount: amount, currency: currency))
+            }
         }
     }
-    .sorted { ($0.member.name.lowercased(), $0.sub.title) < ($1.member.name.lowercased(), $1.sub.title) }
+    .sorted {
+        ($0.member.name.lowercased(), $0.sub.title, $0.days.first ?? "")
+            < ($1.member.name.lowercased(), $1.sub.title, $1.days.first ?? "")
+    }
 }

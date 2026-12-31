@@ -147,3 +147,45 @@ private actor Counter {
     await store.load("Zzz Unknown")
     #expect(await counter.value == 2)
 }
+
+@MainActor @Test func anOlderBackupKeepsPausesAndOldPrices() throws {
+    let container = try makeContainer(inMemory: true)
+    let record = saved(container)
+    let old = try Backup.read(Backup.make(container.mainContext, trackingSince: date(1, 1)))
+    record.setStatus(.paused, today: date(2, 1))
+    record.setStatus(.active, today: date(4, 1))
+    var info = record.info
+    info.price = 200
+    record.apply(info, method: nil, keepOldPrice: true, today: date(5, 1))
+    try old.restore(into: container.mainContext)
+    #expect(record.pauses == ["2027-02-01|2027-04-01"])
+    #expect(record.oldPrices == ["2027-05-01=100 IDR"])
+}
+
+@MainActor @Test func restoringAnActiveCopyOverAPauseKeepsTheGap() throws {
+    let container = try makeContainer(inMemory: true)
+    let record = saved(container)
+    let old = try Backup.read(Backup.make(container.mainContext, trackingSince: date(1, 1)))
+    record.setStatus(.paused, today: date(1, 20))
+    try old.restore(into: container.mainContext, today: date(2, 10))
+    #expect(record.statusRaw == SubStatus.active.rawValue)
+    #expect(record.pauses == ["2027-01-20|2027-02-10"])
+}
+
+@MainActor @Test func restoringAfterAMovedDayDoesNotPayTwice() throws {
+    let container = try makeContainer(inMemory: true)
+    let method = PaymentMethodRecord(name: "BCA", kind: .debit)
+    container.mainContext.insert(method)
+    method.setBalance(1000, currency: "IDR")
+    let record = saved(container, method: method)
+    record.setPaid(true, on: date(1, 5))
+    let old = try Backup.read(Backup.make(container.mainContext, trackingSince: date(1, 1)))
+    var info = record.info
+    info.anchor = date(1, 10)
+    record.apply(info, method: method)
+    try old.restore(into: container.mainContext)
+    #expect(record.paidDays == ["2027-01-05"])
+    #expect(record.info.paidAmounts.count == 1)
+    record.setPaid(false, on: date(1, 5))
+    #expect(method.balance == 1000)
+}

@@ -193,7 +193,7 @@ struct SummaryScreen: View {
             let amounts = owed.reduce(into: [String: Decimal]()) { $0[$1.amount.currency, default: 0] += $1.amount.amount }
             Section(state.t("Patungan belum dibayar ke kamu", "Owed to you") + " · \(state.total(amounts))") {
                 ForEach(owed, id: \.self) { debt in
-                    let key = "\(debt.sub.id)-\(debt.member.id)"
+                    let key = "\(debt.sub.id)-\(debt.member.id)-\(debt.amount.currency)"
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 12) {
                             Monogram(name: debt.member.name, size: 32, circle: true)

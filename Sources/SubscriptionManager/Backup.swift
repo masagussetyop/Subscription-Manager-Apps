@@ -76,9 +76,18 @@ struct Backup: Codable {
     }
 
     /// Entries are matched by id, and methods also by name, so restoring twice changes nothing.
-    @MainActor func restore(into context: ModelContext, logos store: LogoStore? = nil, overwrite: Bool = true) throws {
+    @MainActor func restore(into context: ModelContext, logos store: LogoStore? = nil, overwrite: Bool = true,
+                            today: Date = Date()) throws {
         let existingMethods = try context.fetch(FetchDescriptor<PaymentMethodRecord>())
         let existing = try context.fetch(FetchDescriptor<SubscriptionRecord>())
+        // The backup's billing day wins, so ticks made here move to it first. Otherwise one bill is paid twice.
+        for sub in subscriptions where overwrite {
+            guard let record = existing.first(where: { $0.id == sub.id }),
+                  record.cycleMonths != sub.cycleMonths || record.anchor != sub.anchor else { continue }
+            record.cycleMonths = sub.cycleMonths
+            record.anchor = sub.anchor
+            record.moveTicks()
+        }
         // Ticks made here since the backup was taken. Restoring keeps them, and the balance they came out of.
         var newer: [UUID: Set<String>] = [:]
         var spentFrom: Set<UUID> = []
@@ -129,7 +138,8 @@ struct Backup: Codable {
             record.cycleMonths = sub.cycleMonths
             record.anchor = sub.anchor
             record.category = sub.category
-            record.statusRaw = sub.status
+            // Coming out of a pause made here ends it, so the paused days stay unowed.
+            record.setStatus(SubStatus(rawValue: sub.status) ?? .active, today: today)
             record.trialEnd = sub.trialEnd
             record.notes = sub.notes
             record.cancelURL = sub.cancelURL
@@ -142,9 +152,15 @@ struct Backup: Codable {
             record.paidAmounts = (sub.paidAmounts ?? []) + keptAmounts
             record.method = sub.methodID.flatMap { id in restored[id] ?? existingMethods.first { $0.id == id } }
             record.checkedAt = [record.checkedAt, sub.checkedAt].compactMap { $0 }.max()
-            record.pausedOn = sub.pausedOn ?? ""
-            record.pauses = sub.pauses ?? []
-            record.oldPrices = sub.oldPrices ?? []
+            // History only grows: an older backup does not have what happened after it.
+            record.pausedOn = sub.pausedOn ?? record.pausedOn
+            if ![SubStatus.paused.rawValue, SubStatus.cancelled.rawValue].contains(record.statusRaw) { record.pausedOn = "" }
+            record.pauses = Set(record.pauses).union(sub.pauses ?? []).sorted()
+            let restoredPrices = sub.oldPrices ?? []
+            let dates = Set(restoredPrices.compactMap { $0.split(separator: "=").first })
+            record.oldPrices = (restoredPrices + record.oldPrices.filter { entry in
+                entry.split(separator: "=").first.map { !dates.contains($0) } ?? false
+            }).sorted()
             record.account = sub.account ?? ""
             record.membersData = sub.membersData
             record.ownerName = sub.owner ?? ""

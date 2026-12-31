@@ -65,3 +65,14 @@ private func netflix() -> SubscriptionInfo { SubscriptionInfo(name: "Netflix", p
     #expect(ownsEvent(notes: "x\n" + calendarEventMark, keys: []))
     #expect(!ownsEvent(notes: "my own event", keys: []))
 }
+
+@Test func debtsInDifferentCurrenciesStayApart() {
+    var sub = netflix()
+    sub.price = 160000
+    sub.oldPrices = [OldPrice(until: "2027-03-01", money: Money(amount: 10, currency: "USD"))]
+    // The fixed part is in today's currency, so older days are split evenly.
+    sub.members = [Member(name: "Budi", amount: 80000, since: date(1, 1))]
+    let owed = debts(for: [sub], today: date(3, 10), calendar: cal)
+    #expect(owed.map(\.amount) == [Money(amount: 10, currency: "USD"), Money(amount: 80000, currency: "IDR")])
+    #expect(owed.map(\.days) == [["2027-01-05", "2027-02-05"], ["2027-03-05"]])
+}
