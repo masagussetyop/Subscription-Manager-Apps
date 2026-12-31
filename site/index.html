@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subscription Manager: catat langganan di Mac</title>
+<meta name="description" content="App Mac untuk mencatat langganan, diingatkan sebelum tagihan jatuh, dan tahu kalau saldo tidak cukup. Data tersimpan di Mac kamu.">
+<link rel="icon" href="icon.png">
+<style>
+:root{--paper:#f6f7f8;--white:#fff;--ink:#17233f;--soft:#4d5872;--blue:#5890ff;--deep:#4267b2;--red:#b92f25;--green:#1c7449}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+a{color:var(--deep)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+header{display:flex;align-items:center;gap:10px;padding:20px 0;font-weight:600}
+header img{width:36px;height:36px}
+h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.05;letter-spacing:-.025em;margin:40px 0 16px;max-width:15ch}
+h2{font-size:clamp(1.5rem,3.5vw,2.1rem);line-height:1.2;letter-spacing:-.015em;margin:0 0 10px}
+p{margin:0 0 14px;max-width:62ch}
+.lead{font-size:1.2rem;color:var(--soft)}
+.button{display:inline-block;background:var(--deep);color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:600}
+.note{font-size:.9rem;color:var(--soft);margin-top:10px}
+
+.sim{background:var(--deep);color:#fff;border-radius:24px;padding:28px;margin:48px 0 80px}
+.sim h2{font-size:1.3rem}
+.money{font:600 clamp(2.4rem,8vw,4.2rem)/1.1 ui-rounded,-apple-system,sans-serif;font-variant-numeric:tabular-nums;margin:8px 0}
+.status{display:inline-block;background:#fff;color:var(--green);border-radius:8px;padding:4px 12px;font-weight:600}
+.status.short{color:var(--red)}
+.days{display:grid;grid-template-columns:repeat(30,1fr);gap:3px;margin:24px 0 4px;align-items:end;height:90px}
+.day{background:rgba(255,255,255,.22);border-radius:3px;height:8px}
+.day.bill{background:#fff}
+.day.past{background:var(--blue)}
+input[type=range]{width:100%;accent-color:#fff;margin:0}
+label{display:block;font-weight:600;margin:6px 0}
+.paid{min-height:3.4em;margin:12px 0 0;max-width:none}
+
+.shot{margin:0 0 88px}
+.shot img{display:block;width:100%;height:auto;margin-top:22px;border-radius:14px;border:1px solid #d9dde6;background:var(--white);box-shadow:0 24px 50px -30px rgba(23,35,63,.45)}
+
+.list{display:grid;grid-template-columns:repeat(2,1fr);gap:28px 48px;margin:28px 0 88px;padding:0;list-style:none}
+.list strong{display:block;font-size:1.1rem}
+.list span{color:var(--soft)}
+.private{background:var(--white);border-radius:24px;padding:32px;margin-bottom:64px}
+footer{padding:24px 0 48px;color:var(--soft);font-size:.9rem}
+@media (max-width:640px){
+  .sim{padding:20px}
+  .days{gap:2px}
+  .list{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><img src="icon.png" alt="">Subscription Manager</header>
+<main>
+<h1>Tahu kapan ditagih, sebelum saldonya kurang.</h1>
+<p class="lead">App Mac untuk mencatat semua langganan di satu tempat. Kamu diingatkan sebelum jatuh tempo, dan diberi tahu kalau saldo kartu atau e-wallet tidak cukup.</p>
+<p><a class="button" href="#tampilan">Lihat tampilannya</a></p>
+<p class="note">Untuk macOS 14 ke atas. Gratis dan akan dibuka sebagai open source.</p>
+
+<section class="sim" aria-labelledby="sim-title">
+  <h2 id="sim-title">Coba geser tanggalnya</h2>
+  <p>Contoh: saldo Rp600.000 di awal bulan, dengan enam langganan.</p>
+  <label for="day">Tanggal <output id="dayout">1</output></label>
+  <div class="days" id="days" aria-hidden="true"></div>
+  <input type="range" id="day" min="1" max="30" value="1">
+  <div aria-live="polite">
+    <div class="money" id="money">Rp600.000</div>
+    <span class="status" id="status"></span>
+    <p class="paid" id="paid"></p>
+  </div>
+</section>
+
+<section class="shot" id="tampilan">
+  <h2>Semua yang perlu dibayar, begitu dibuka</h2>
+  <p>Total per bulan dan per tahun, saldo yang kurang, dan tagihan yang belum dicentang.</p>
+  <img src="ringkasan.jpg" width="1040" height="732" alt="Halaman Ringkasan: total tagihan, peringatan saldo kurang, dan daftar yang belum dibayar">
+</section>
+<section class="shot">
+  <h2>Sebulan penuh dalam satu kalender</h2>
+  <p>Logo layanan muncul di tanggal tagihnya, dengan tanda centang untuk yang sudah lunas.</p>
+  <img src="kalender.jpg" width="1040" height="732" loading="lazy" alt="Kalender Desember berisi logo layanan di tanggal tagihan">
+</section>
+<section class="shot">
+  <h2>Patungan tidak perlu diingat-ingat</h2>
+  <p>Catat siapa yang ikut, berapa bagiannya, dan siapa yang sudah bayar. Atau tandai kamu yang ikut patungan.</p>
+  <img src="langganan.jpg" width="1040" height="732" loading="lazy" alt="Daftar langganan yang dikelompokkan menjadi Patungan dan Pribadi">
+</section>
+
+<h2>Yang juga ada</h2>
+<ul class="list">
+  <li><strong>Pengingat</strong><span>H-7, H-3, H-1, dan hari H, dengan tombol Sudah dibayar.</span></li>
+  <li><strong>Menu bar dan widget</strong><span>Tagihan terdekat terlihat tanpa membuka app.</span></li>
+  <li><strong>Kalender Apple, Google, atau Outlook</strong><span>Tagihan bisa disalin satu arah ke kalendermu.</span></li>
+  <li><strong>Mata uang asing</strong><span>Langganan dolar ikut dijumlahkan ke rupiah, sebagai perkiraan.</span></li>
+  <li><strong>Riwayat dan grafik</strong><span>Lihat pengeluaran 6 atau 12 bulan dan per kategori.</span></li>
+  <li><strong>Tidak takut salah hapus</strong><span>Urungkan, pulihkan sampai 30 hari, dan backup otomatis harian.</span></li>
+</ul>
+
+<section class="private">
+  <h2>Datamu tetap di Mac kamu</h2>
+  <p>Tidak ada akun, server, atau pelacakan. App tidak pernah meminta nomor kartu.</p>
+  <p>Internet hanya dipakai untuk mengambil kurs, logo dari App Store, dan sinkron kalender kalau kamu nyalakan. Kurs dan logo bisa dimatikan.</p>
+</section>
+</main>
+<footer>Contoh data di halaman ini fiktif. Nama dan logo layanan milik pemiliknya masing-masing.</footer>
+</div>
+<script>
+const bills = {2:["Gym",350000],3:["iCloud+",49000],5:["Netflix",186000],8:["Spotify",14000],12:["YouTube Premium",59000],20:["Notion",160000]};
+const start = 600000;
+const total = Object.values(bills).reduce((sum, b) => sum + b[1], 0);
+const rupiah = n => "Rp" + n.toLocaleString("id-ID");
+const days = document.getElementById("days");
+const slider = document.getElementById("day");
+for (let d = 1; d <= 30; d++) {
+  const bar = document.createElement("div");
+  bar.className = "day" + (bills[d] ? " bill" : "");
+  if (bills[d]) bar.style.height = 20 + bills[d][1] / 5000 + "px";
+  days.append(bar);
+}
+function show() {
+  const today = Number(slider.value);
+  const due = Object.entries(bills).filter(([d]) => d <= today);
+  const left = start - due.reduce((sum, [, b]) => sum + b[1], 0);
+  document.getElementById("dayout").textContent = today;
+  document.getElementById("money").textContent = (left < 0 ? "-" : "") + rupiah(Math.abs(left));
+  const status = document.getElementById("status");
+  status.classList.toggle("short", total > start);
+  status.textContent = left < 0 ? "Saldo habis, ada tagihan gagal"
+    : total > start ? "Kurang " + rupiah(total - start) + " untuk bulan ini" : "Saldo cukup";
+  document.getElementById("paid").textContent = due.length
+    ? "Sudah ditagih: " + due.map(([d, b]) => b[0] + " (tgl " + d + ")").join(", ")
+    : "Belum ada tagihan. Peringatannya sudah muncul sejak sekarang.";
+  [...days.children].forEach((bar, i) => bar.classList.toggle("past", i < today));
+}
+slider.addEventListener("input", show);
+show();
+</script>
+</body>
+</html>
