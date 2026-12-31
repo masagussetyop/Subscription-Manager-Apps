@@ -58,7 +58,9 @@ struct RootView: View {
         switch item {
         case .summary: SummaryScreen()
         case .subscriptions: SubscriptionsScreen()
-        case .calendar, .history, .more: Color.clear
+        case .calendar: CalendarScreen()
+        case .history: HistoryScreen()
+        case .more: MoreScreen()
         }
     }
 }
