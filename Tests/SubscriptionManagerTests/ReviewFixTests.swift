@@ -189,3 +189,18 @@ private actor Counter {
     record.setPaid(false, on: date(1, 5))
     #expect(method.balance == 1000)
 }
+
+@Test func calendarMemoryOutlivesAReinstall() throws {
+    let before = try #require(UserDefaults(suiteName: "calendar-before"))
+    let after = try #require(UserDefaults(suiteName: "calendar-after"))
+    defer { before.removePersistentDomain(forName: "calendar-before"); after.removePersistentDomain(forName: "calendar-after") }
+    final class Box: @unchecked Sendable { var data: Data? }
+    let box = Box()
+    let durable = DurableStore(read: { box.data }, write: { box.data = $0 })
+    // Written by an earlier version, in the preferences only.
+    before.set(["a"], forKey: "calendarWritten")
+    let memory = CalendarMemory(defaults: before, durable: durable)
+    #expect(memory.keys == ["a"])
+    memory.keys = ["b", "c"]
+    #expect(CalendarMemory(defaults: after, durable: durable).keys == ["b", "c"])
+}

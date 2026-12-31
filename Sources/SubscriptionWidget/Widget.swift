@@ -57,6 +57,11 @@ private struct WidgetBody: View {
                     Text(language.pick("Disiapkan 7 hari", "Due in 7 days")).font(.caption).foregroundStyle(.secondary)
                     Text(formatMoney(snapshot.due(within: 7, of: entry.date, calendar: calendar)))
                         .font(.title3.weight(.semibold)).minimumScaleFactor(0.6).lineLimit(1)
+                    let left = snapshot.unconverted(within: 7, of: entry.date, calendar: calendar)
+                    if left > 0 {
+                        Text(language.pick("+\(left) tanpa kurs", "+\(left) without a rate"))
+                            .font(.caption2).foregroundStyle(.orange).lineLimit(1)
+                    }
                 }
                 Divider()
                 if items.isEmpty {

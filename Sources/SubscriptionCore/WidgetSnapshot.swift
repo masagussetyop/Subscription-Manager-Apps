@@ -38,6 +38,12 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         let total = upcoming(from: day, calendar: calendar).filter { $0.date <= end }.compactMap(\.amount).reduce(0, +)
         return Money(amount: total, currency: currency)
     }
+
+    /// Charges left out of `due` for want of a rate, so the total can say it is short.
+    public func unconverted(within days: Int, of day: Date, calendar: Calendar) -> Int {
+        let end = calendar.date(byAdding: .day, value: days, to: calendar.startOfDay(for: day)) ?? day
+        return upcoming(from: day, calendar: calendar).filter { $0.date <= end && $0.amount == nil }.count
+    }
 }
 
 /// Unticked charges for the next two months.

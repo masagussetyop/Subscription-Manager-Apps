@@ -76,3 +76,10 @@ private func netflix() -> SubscriptionInfo { SubscriptionInfo(name: "Netflix", p
     #expect(owed.map(\.amount) == [Money(amount: 10, currency: "USD"), Money(amount: 80000, currency: "IDR")])
     #expect(owed.map(\.days) == [["2027-01-05", "2027-02-05"], ["2027-03-05"]])
 }
+
+@Test func theWidgetCountsChargesItCannotConvert() {
+    let sub = SubscriptionInfo(name: "Claude", price: 20, currency: "USD", anchor: date(1, 5))
+    let snapshot = widgetSnapshot([netflix(), sub], today: date(1, 1), currency: "IDR", language: .id, rates: nil, calendar: cal)
+    #expect(snapshot.due(within: 7, of: date(1, 1), calendar: cal).amount == 100)
+    #expect(snapshot.unconverted(within: 7, of: date(1, 1), calendar: cal) == 1)
+}

@@ -2,6 +2,7 @@
 import AppKit
 #endif
 import EventKit
+import Security
 import SubscriptionCore
 
 /// Where the events go: an existing calendar, or a new one inside an account.
@@ -9,6 +10,57 @@ struct CalendarDestination: Identifiable, Hashable {
     let id: String
     let account: String
     let name: String
+}
+
+/// A place that keeps a value after the app is removed.
+struct DurableStore: Sendable {
+    var read: @Sendable () -> Data?
+    var write: @Sendable (Data) -> Void
+
+    #if os(iOS)
+    /// The Keychain outlives the app on an iPhone.
+    static let platform: DurableStore? = {
+        let item: @Sendable () -> [String: Any] = {
+            [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "calendarWritten",
+             kSecAttrAccount as String: "keys"]
+        }
+        return DurableStore(read: {
+            var query = item()
+            query[kSecReturnData as String] = true
+            var found: CFTypeRef?
+            return SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess ? found as? Data : nil
+        }, write: { data in
+            var values: [String: Any] = [kSecValueData as String: data,
+                                         kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock]
+            var status = SecItemUpdate(item() as CFDictionary, values as CFDictionary)
+            if status == errSecItemNotFound {
+                values.merge(item()) { first, _ in first }
+                status = SecItemAdd(values as CFDictionary, nil)
+            }
+            if status != errSecSuccess { NSLog("Gagal menyimpan ingatan kalender: \(status)") }
+        })
+    }()
+    #else
+    /// On the Mac the preferences already stay when the app is removed.
+    static let platform: DurableStore? = nil
+    #endif
+}
+
+/// The charges this device has written, which must survive a reinstall or their events are never removed.
+struct CalendarMemory {
+    var defaults = UserDefaults.standard
+    var durable = DurableStore.platform
+
+    var keys: Set<String> {
+        get {
+            let kept = durable?.read().flatMap { try? JSONDecoder().decode([String].self, from: $0) }
+            return Set(kept ?? defaults.stringArray(forKey: "calendarWritten") ?? [])
+        }
+        nonmutating set {
+            defaults.set(newValue.sorted(), forKey: "calendarWritten")
+            if let data = try? JSONEncoder().encode(newValue.sorted()) { durable?.write(data) }
+        }
+    }
 }
 
 /// One-way copy of the charges into a calendar. Accounts themselves live in System Settings.
@@ -85,7 +137,11 @@ struct CalendarDestination: Identifiable, Hashable {
             let signature = target.calendarIdentifier + events.map { "\($0.key)\($0.title)" }.joined()
             let wanted = events.count
             guard signature != UserDefaults.standard.string(forKey: "calendarSignature")
-                    || ownEvents(in: target, keys: mine).count != wanted else { return finished(wanted) }
+                    || ownEvents(in: target, keys: mine).count != wanted else {
+                // Unchanged, but an earlier version may not have kept these anywhere durable.
+                written = keys
+                return finished(wanted)
+            }
             for event in ownEvents(in: target, keys: mine) { try store.remove(event, span: .thisEvent, commit: false) }
             for item in events {
                 let event = EKEvent(eventStore: store)
@@ -109,9 +165,10 @@ struct CalendarDestination: Identifiable, Hashable {
 
     /// The charges this device has put in the calendar, so that only those are taken out again.
     private var written: Set<String> {
-        get { Set(UserDefaults.standard.stringArray(forKey: "calendarWritten") ?? []) }
-        set { UserDefaults.standard.set(newValue.sorted(), forKey: "calendarWritten") }
+        get { memory.keys }
+        set { memory.keys = newValue }
     }
+    private var memory = CalendarMemory()
 
     private func finished(_ count: Int) {
         problem = nil
