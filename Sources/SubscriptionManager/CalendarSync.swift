@@ -1,4 +1,6 @@
+#if os(macOS)
 import AppKit
+#endif
 import EventKit
 import SubscriptionCore
 
@@ -37,9 +39,11 @@ struct CalendarDestination: Identifiable, Hashable {
     }
 
     func openAccounts() {
+        #if os(macOS)
         if let url = URL(string: "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension") {
             NSWorkspace.shared.open(url)
         }
+        #endif
     }
 
     /// Call again after an account was added.

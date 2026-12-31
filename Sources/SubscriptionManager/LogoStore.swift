@@ -1,4 +1,10 @@
+#if os(macOS)
 import AppKit
+typealias PlatformImage = NSImage
+#else
+import UIKit
+typealias PlatformImage = UIImage
+#endif
 import SubscriptionCore
 
 /// Where a payment method's own picture is kept; by id, so renaming it keeps the picture.
@@ -19,7 +25,7 @@ func serviceSymbol(_ name: String) -> String? {
 @MainActor @Observable final class LogoStore {
     typealias Fetch = @Sendable (String) async -> Data?
 
-    private var images: [String: NSImage] = [:]
+    private var images: [String: PlatformImage] = [:]
     @ObservationIgnored private var tried: Set<String> = []
     private let folder: URL
     private let allowed: () -> Bool
@@ -33,7 +39,7 @@ func serviceSymbol(_ name: String) -> String? {
         self.fetch = fetch
     }
 
-    func image(for name: String) -> NSImage? { images[logoSlug(name)] }
+    func image(for name: String) -> PlatformImage? { images[logoSlug(name)] }
 
     /// Only what is already on this Mac; safe to call while a name is being typed.
     func loadLocal(_ name: String) {
@@ -41,7 +47,7 @@ func serviceSymbol(_ name: String) -> String? {
         guard !slug.isEmpty, images[slug] == nil else { return }
         let saved = folder.appending(path: "\(slug).png")
         let bundled = Bundle.main.url(forResource: bundledSlug(name), withExtension: "png", subdirectory: "Logos")
-        images[slug] = [chosenFile(slug), bundled, saved].lazy.compactMap { $0.flatMap { NSImage(contentsOf: $0) } }.first
+        images[slug] = [chosenFile(slug), bundled, saved].lazy.compactMap { $0.flatMap { (try? Data(contentsOf: $0)).flatMap { PlatformImage(data: $0) } } }.first
     }
 
     private func chosenFile(_ slug: String) -> URL { folder.appending(path: "\(slug).chosen.png") }
@@ -61,11 +67,19 @@ func serviceSymbol(_ name: String) -> String? {
     /// Kept as a 256-point square, filled from the middle of the picture.
     func choose(_ data: Data, for name: String) throws {
         let slug = logoSlug(name)
-        guard !slug.isEmpty, let source = NSImage(data: data), source.size.width > 0, source.size.height > 0,
+        guard !slug.isEmpty, let png = LogoStore.squarePNG(data) else { throw NotAnImage() }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try png.write(to: chosenFile(slug), options: .atomic)
+        images[slug] = PlatformImage(data: png)
+    }
+
+    #if os(macOS)
+    private static func squarePNG(_ data: Data) -> Data? {
+        guard let source = NSImage(data: data), source.size.width > 0, source.size.height > 0,
               let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 256, pixelsHigh: 256, bitsPerSample: 8,
                                             samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                                             colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
-              let context = NSGraphicsContext(bitmapImageRep: bitmap) else { throw NotAnImage() }
+              let context = NSGraphicsContext(bitmapImageRep: bitmap) else { return nil }
         let side = min(source.size.width, source.size.height)
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = context
@@ -74,11 +88,21 @@ func serviceSymbol(_ name: String) -> String? {
                     from: NSRect(x: (source.size.width - side) / 2, y: (source.size.height - side) / 2, width: side, height: side),
                     operation: .copy, fraction: 1)
         NSGraphicsContext.restoreGraphicsState()
-        guard let png = bitmap.representation(using: .png, properties: [:]) else { throw NotAnImage() }
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try png.write(to: chosenFile(slug), options: .atomic)
-        images[slug] = NSImage(data: png)
+        return bitmap.representation(using: .png, properties: [:])
     }
+    #else
+    private static func squarePNG(_ data: Data) -> Data? {
+        guard let source = UIImage(data: data), source.size.width > 0, source.size.height > 0 else { return nil }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let side = min(source.size.width, source.size.height)
+        let scale = 256 / side
+        return UIGraphicsImageRenderer(size: CGSize(width: 256, height: 256), format: format).pngData { _ in
+            source.draw(in: CGRect(x: -(source.size.width - side) / 2 * scale, y: -(source.size.height - side) / 2 * scale,
+                                   width: source.size.width * scale, height: source.size.height * scale))
+        }
+    }
+    #endif
 
     /// Back to the automatic logo.
     func removeChosen(_ name: String) async {
@@ -98,7 +122,7 @@ func serviceSymbol(_ name: String) -> String? {
         loadLocal(name)
         guard !slug.isEmpty, images[slug] == nil, allowed(), tried.insert(slug).inserted else { return }
         let saved = folder.appending(path: "\(slug).png")
-        guard let data = await fetch(name), data.count < 5_000_000, let image = NSImage(data: data) else { return }
+        guard let data = await fetch(name), data.count < 5_000_000, let image = PlatformImage(data: data) else { return }
         images[slug] = image
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
