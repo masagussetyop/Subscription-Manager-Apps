@@ -9,15 +9,24 @@ struct MethodsScreen: View {
     @Query private var subscriptions: [SubscriptionRecord]
     @State private var adding = false
     @State private var editing: PaymentMethodRecord?
+    @State private var editMode = EditMode.inactive
+    @State private var selected: Set<UUID> = []
 
     var body: some View {
-        List {
+        List(selection: $selected) {
             ForEach(MethodKind.allCases, id: \.self) { kind in
                 let list = methods.filter { $0.kind == kind }
                 if !list.isEmpty {
                     Section("\(kind.label(state.language)) · \(list.count)") {
                         ForEach(list) { method in
-                            Button { editing = method } label: { row(method) }
+                            Group {
+                                // A button would take the tap that should select the row.
+                                if editMode.isEditing {
+                                    row(method)
+                                } else {
+                                    Button { editing = method } label: { row(method) }
+                                }
+                            }
                                 .foregroundStyle(.primary)
                                 // Deleting can be undone, and is kept 30 days.
                                 .swipeActions {
@@ -44,8 +53,20 @@ struct MethodsScreen: View {
         }
         .navigationTitle(AppSection.methods.title(state.language))
         .toolbar {
+            if !methods.isEmpty { EditButton() }
+            if editMode.isEditing {
+                let chosen = methods.filter { selected.contains($0.id) }
+                Button(state.t("Hapus", "Delete") + " \(chosen.count)", role: .destructive) {
+                    state.delete(methods: chosen, context)
+                    selected = []
+                    editMode = .inactive
+                }
+                .disabled(chosen.isEmpty)
+            }
             Button(state.t("Tambah", "Add"), systemImage: "plus") { adding = true }
         }
+        .environment(\.editMode, $editMode)
+        .onChange(of: editMode.isEditing) { selected = [] }
         .sheet(isPresented: $adding) { MethodSheet(record: nil) }
         .sheet(item: $editing) { MethodSheet(record: $0) }
     }

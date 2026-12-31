@@ -13,10 +13,12 @@ struct SubscriptionsScreen: View {
     @State private var filter: SubStatus?
     @State private var editing: SubscriptionRecord?
     @State private var sharing: SubscriptionRecord?
+    @State private var editMode = EditMode.inactive
+    @State private var selected: Set<UUID> = []
 
     var body: some View {
         let shown = visible
-        List {
+        List(selection: $selected) {
             group(state.t("Patungan", "Shared"), shown.filter { !$0.info.members.isEmpty || !$0.info.owner.isEmpty })
             group(state.t("Pribadi", "Personal"), shown.filter { $0.info.members.isEmpty && $0.info.owner.isEmpty })
         }
@@ -35,17 +37,36 @@ struct SubscriptionsScreen: View {
         }
         .searchable(text: $search, prompt: state.t("Cari", "Search"))
         .toolbar {
-            Menu(state.t("Saring dan urutkan", "Filter and sort"), systemImage: "line.3.horizontal.decrease") {
-                Picker(state.t("Status", "Status"), selection: $filter) {
-                    Text(state.t("Semua status", "All statuses")).tag(SubStatus?.none)
-                    ForEach(SubStatus.allCases, id: \.self) { Text($0.label(state.language)).tag(SubStatus?.some($0)) }
-                }
-                Picker(state.t("Urutkan", "Sort by"), selection: $order) {
-                    ForEach(Order.allCases, id: \.self) { Text(label($0)).tag($0) }
+            ToolbarItem(placement: .topBarLeading) {
+                if !records.isEmpty { EditButton() }
+            }
+            if editMode.isEditing {
+                ToolbarItem(placement: .topBarLeading) {
+                    // Only rows still shown: a filtered-out one must not be deleted unseen.
+                    let chosen = shown.filter { selected.contains($0.id) }
+                    Button(state.t("Hapus", "Delete") + " \(chosen.count)", role: .destructive) {
+                        state.delete(subscriptions: chosen, context)
+                        selected = []
+                        editMode = .inactive
+                    }
+                    .disabled(chosen.isEmpty)
                 }
             }
-            Button(state.t("Tambah", "Add"), systemImage: "plus") { state.addingNew = true }
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Menu(state.t("Saring dan urutkan", "Filter and sort"), systemImage: "line.3.horizontal.decrease") {
+                    Picker(state.t("Status", "Status"), selection: $filter) {
+                        Text(state.t("Semua status", "All statuses")).tag(SubStatus?.none)
+                        ForEach(SubStatus.allCases, id: \.self) { Text($0.label(state.language)).tag(SubStatus?.some($0)) }
+                    }
+                    Picker(state.t("Urutkan", "Sort by"), selection: $order) {
+                        ForEach(Order.allCases, id: \.self) { Text(label($0)).tag($0) }
+                    }
+                }
+                Button(state.t("Tambah", "Add"), systemImage: "plus") { state.addingNew = true }
+            }
         }
+        .environment(\.editMode, $editMode)
+        .onChange(of: editMode.isEditing) { selected = [] }
         .sheet(item: $editing) { SubscriptionSheet(record: $0) }
         .sheet(item: $sharing) { SharedSheet(record: $0) }
     }
@@ -54,7 +75,14 @@ struct SubscriptionsScreen: View {
         if !list.isEmpty {
             Section {
                 ForEach(list) { record in
-                    Button { editing = record } label: { row(record) }
+                    Group {
+                        // A button would take the tap that should select the row.
+                        if editMode.isEditing {
+                            row(record)
+                        } else {
+                            Button { editing = record } label: { row(record) }
+                        }
+                    }
                         .foregroundStyle(.primary)
                         // Deleting can be undone, and is kept 30 days.
                         .swipeActions {
