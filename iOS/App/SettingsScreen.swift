@@ -83,12 +83,15 @@ struct SettingsScreen: View {
                     .foregroundStyle(state.rates.failed ? Color.red : Color.secondary)
             }
 
+            calendarSection
+
             Section {
                 Toggle(state.t("Unduh logo dari App Store", "Download logos from the App Store"), isOn: $downloadLogos)
             } footer: {
                 Text(state.t("Nama layanan, bank, atau dompet dikirim ke Apple.", "The service, bank or wallet name is sent to Apple."))
             }
         }
+        .onAppear { state.calendarSync.reload(language: state.language) }
         .onAppear { budgetText = state.budget.map { priceInput($0.amount, currency: $0.currency) } ?? "" }
         .onChange(of: hour) { state.reschedule(context) }
         .onChange(of: offsets) {
@@ -98,6 +101,51 @@ struct SettingsScreen: View {
         .onChange(of: autoRates) { Task { await state.rates.refresh() } }
         .onChange(of: state.language) { state.reschedule(context) }
         .onChange(of: state.currency) { state.reschedule(context) }
+    }
+
+    private var calendarSection: some View {
+        let sync = state.calendarSync
+        return Section {
+            Toggle(state.t("Sinkronkan tagihan ke kalender", "Copy charges to a calendar"),
+                   isOn: Binding(get: { sync.enabled }, set: setCalendarSync))
+            if sync.enabled {
+                Picker(state.t("Kalender tujuan", "Destination"),
+                       selection: Binding(get: { sync.destination }, set: choose)) {
+                    Text(state.t("Pilih…", "Choose…")).tag("")
+                    ForEach(sync.destinations) { Text("\($0.account): \($0.name)").tag($0.id) }
+                }
+                .pickerStyle(.navigationLink)
+                LabeledContent(state.t("Terakhir sinkron", "Last synced"),
+                               value: lastSyncText(sync.lastSync, count: sync.lastCount, state.language))
+            }
+            if let problem = sync.problem {
+                Text(problem).foregroundStyle(.red)
+            }
+        } header: {
+            Text(state.t("Kalender", "Calendar"))
+        } footer: {
+            Text(state.t("Satu arah. Nama layanan dan harga tersimpan di akun kalender itu.",
+                         "One way. Service names and prices are stored in that calendar account."))
+        }
+    }
+
+    private func setCalendarSync(_ on: Bool) {
+        let sync = state.calendarSync
+        sync.enabled = on
+        guard on else { return }
+        Task {
+            if await sync.requestAccess(language: state.language) { state.reschedule(context) } else { sync.enabled = false }
+        }
+    }
+
+    private func choose(_ destination: String) {
+        let sync = state.calendarSync
+        let previous = sync.destination
+        guard destination != previous else { return }
+        sync.clear(previous)
+        sync.forgetLastSync()
+        sync.destination = destination
+        state.reschedule(context)
     }
 
     private func setBudget(_ text: String) {

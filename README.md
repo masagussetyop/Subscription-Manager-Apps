@@ -110,14 +110,21 @@ Turn off **Open at login** in Settings, quit the app from its menu bar icon and 
 
 An iPhone version (iOS 17 or later) is built from source; there is no download.
 
-1. Open `iOS/SubscriptionManager.xcodeproj` in Xcode.
-2. In **Signing & Capabilities**, sign in with your Apple ID and pick your personal team. If Xcode says the bundle identifier is taken, change it to one of your own.
+1. Create `iOS/Local.xcconfig` (git ignores it) with your team, found in Xcode under **Settings > Accounts**:
+
+   ```
+   DEVELOPMENT_TEAM = ABCDE12345
+   ```
+
+2. Open `iOS/SubscriptionManager.xcodeproj` in Xcode. If it says the bundle identifier is taken, add `APP_ID = com.yourname.subscriptions` to the same file.
 3. Connect the iPhone, choose it as the destination and press **Run**.
 4. On the iPhone, turn on **Developer Mode** and trust your developer profile when asked.
 
 With a free Apple ID the app stops opening after 7 days. Run it again from Xcode; your data stays.
 
-The two apps do not sync. To move data, send a backup from one (**Settings > Data** on the Mac, **More > Data** on the iPhone), for example over AirDrop, and restore it on the other. Restoring adds and updates, it never deletes. The iPhone version has no widget and no calendar sync.
+The two apps do not sync. To move data, send a backup from one (**Settings > Data** on the Mac, **More > Data** on the iPhone), for example over AirDrop, and restore it on the other. Restoring adds and updates, it never deletes.
+
+For the widget, touch and hold the Home Screen, choose **Edit > Add Widget** and pick **Subscriptions**. Calendar sync is under **More > Settings**.
 
 ## Import from a spreadsheet
 
@@ -189,7 +196,7 @@ cd site && vercel deploy --prod
 - Converted amounts are estimates; your card's rate may differ.
 - Calendar sync is one way. Turning it off leaves the events already there; to remove them, set the destination to **Choose…** first.
 - Not notarized by Apple, so the first launch needs **Open Anyway**.
-- The iPhone app is installed from Xcode, has no widget or calendar sync, and does not sync with the Mac.
+- The iPhone app is installed from Xcode and does not sync with the Mac.
 
 ## Contributing
 

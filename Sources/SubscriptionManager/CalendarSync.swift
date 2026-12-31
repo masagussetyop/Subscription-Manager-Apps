@@ -32,8 +32,14 @@ struct CalendarDestination: Identifiable, Hashable {
 
     func requestAccess(language: Language) async -> Bool {
         let granted = (try? await store.requestFullAccessToEvents()) ?? false
-        problem = granted ? nil : language.pick("Izinkan akses di System Settings > Privacy & Security > Calendars.",
-                                                "Allow access in System Settings > Privacy & Security > Calendars.")
+        #if os(macOS)
+        let help = language.pick("Izinkan akses di System Settings > Privacy & Security > Calendars.",
+                                 "Allow access in System Settings > Privacy & Security > Calendars.")
+        #else
+        let help = language.pick("Izinkan akses penuh di Pengaturan > Privasi & Keamanan > Kalender.",
+                                 "Allow full access in Settings > Privacy & Security > Calendars.")
+        #endif
+        problem = granted ? nil : help
         if granted { reload(language: language) }
         return granted
     }

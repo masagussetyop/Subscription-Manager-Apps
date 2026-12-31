@@ -187,7 +187,12 @@ enum AppSection: String, CaseIterable, Identifiable {
     private func writeWidgetSnapshot(_ subs: [SubscriptionInfo]) {
         let snapshot = widgetSnapshot(subs, today: Date(), currency: currency, language: language,
                                       rates: rates.rates, calendar: appCalendar)
-        let folder = URL.applicationSupportDirectory.appending(path: "SubscriptionManager", directoryHint: .isDirectory)
+        #if os(macOS)
+        let folder = dataFolder
+        #else
+        guard let group = Bundle.main.object(forInfoDictionaryKey: "AppGroup") as? String,
+              let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else { return }
+        #endif
         // Only the widget reads this, so a failure leaves it showing older data and nothing else.
         try? JSONEncoder().encode(snapshot).write(to: folder.appending(path: "widget.json"), options: .atomic)
         WidgetCenter.shared.reloadAllTimelines()

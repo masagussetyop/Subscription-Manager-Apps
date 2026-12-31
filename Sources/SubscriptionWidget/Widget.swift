@@ -7,11 +7,18 @@ private struct Entry: TimelineEntry {
     let snapshot: WidgetSnapshot?
 }
 
-/// The sandbox moves the home folder, so the app's file is found from the real one.
 private func readSnapshot() -> WidgetSnapshot? {
+    #if os(macOS)
+    // The sandbox moves the home folder, so the app's file is found from the real one.
     guard let home = getpwuid(getuid())?.pointee.pw_dir else { return nil }
     let file = URL(filePath: String(cString: home))
         .appending(path: "Library/Application Support/SubscriptionManager/widget.json")
+    #else
+    // On the iPhone the app and the widget share only their app group.
+    guard let group = Bundle.main.object(forInfoDictionaryKey: "AppGroup") as? String,
+          let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else { return nil }
+    let file = folder.appending(path: "widget.json")
+    #endif
     return (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(WidgetSnapshot.self, from: $0) }
 }
 

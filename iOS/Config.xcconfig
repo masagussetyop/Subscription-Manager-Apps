@@ -1,0 +1,5 @@
+// Values that differ per developer. Put yours in Local.xcconfig, which git ignores:
+//   DEVELOPMENT_TEAM = ABCDE12345
+//   APP_ID = com.example.subscriptions
+APP_ID = dev.subscriptionmanager.ios
+#include? "Local.xcconfig"

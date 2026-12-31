@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>AppGroup</key>
+	<string>group.$(APP_ID)</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Untuk menyalin tanggal tagihan ke kalender yang kamu pilih. / To copy billing dates into the calendar you pick.</string>
+</dict>
+</plist>

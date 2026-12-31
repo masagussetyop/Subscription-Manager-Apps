@@ -4,3 +4,4 @@ build/
 .superpowers/
 .swiftpm/
 xcuserdata/
+iOS/Local.xcconfig
