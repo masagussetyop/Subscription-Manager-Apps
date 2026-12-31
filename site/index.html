@@ -7,105 +7,167 @@
 <meta name="description" content="App Mac untuk mencatat langganan, diingatkan sebelum tagihan jatuh, dan tahu kalau saldo tidak cukup. Data tersimpan di Mac kamu.">
 <link rel="icon" href="icon.png">
 <style>
-:root{--paper:#f6f7f8;--white:#fff;--ink:#17233f;--soft:#4d5872;--blue:#5890ff;--deep:#4267b2;--red:#b92f25;--green:#1c7449}
+:root{--paper:#fbfbfd;--card:#f5f5f7;--ink:#1d1d1f;--soft:#6e6e73;--blue:#0071e3;--line:#e6e6ea;--red:#c52b20;--green:#1c7a3d;--grad:linear-gradient(100deg,#5890ff,#2f55b8)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
-a{color:var(--deep)}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1040px;margin:0 auto;padding:0 22px}
 :focus-visible{outline:3px solid var(--blue);outline-offset:3px}
-header{display:flex;align-items:center;gap:10px;padding:20px 0;font-weight:600}
-header img{width:36px;height:36px}
-h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.05;letter-spacing:-.025em;margin:40px 0 16px;max-width:15ch}
-h2{font-size:clamp(1.5rem,3.5vw,2.1rem);line-height:1.2;letter-spacing:-.015em;margin:0 0 10px}
-p{margin:0 0 14px;max-width:62ch}
-.lead{font-size:1.2rem;color:var(--soft)}
-.button{display:inline-block;background:var(--deep);color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:600}
-.note{font-size:.9rem;color:var(--soft);margin-top:10px}
+nav{position:sticky;top:0;z-index:5;background:rgba(251,251,253,.8);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:26px;height:64px;font-size:15px}
+nav a{color:var(--soft);text-decoration:none}
+nav .brand{display:flex;align-items:center;gap:10px;margin-right:auto;color:var(--ink);font-weight:600;font-size:17px}
+nav .brand img{width:30px;height:30px}
+.button{display:inline-block;background:var(--blue);color:#fff;text-decoration:none;padding:13px 26px;border-radius:999px;font-weight:500;border:1px solid var(--blue)}
+.button.ghost{background:transparent;color:var(--blue)}
+nav .button{color:#fff;padding:8px 18px}
+nav a{white-space:nowrap}
+@media (max-width:480px){nav .button{display:none}}
+h1,h2,h3{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;margin:0}
+h1{font-size:clamp(2.6rem,8vw,5.1rem);line-height:1.06;letter-spacing:-.03em}
+h2{font-size:clamp(2rem,5.5vw,3.2rem);line-height:1.1;letter-spacing:-.022em}
+h2 span{color:var(--soft)}
+.grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero{text-align:center;padding:84px 0 56px}
+.hero img{width:128px;height:128px;filter:drop-shadow(0 18px 30px rgba(47,85,184,.3));margin-bottom:26px}
+.lead{font-size:clamp(1.15rem,2.4vw,1.4rem);color:var(--soft);max-width:30em;margin:22px auto 32px}
+.actions{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.note{color:var(--soft);font-size:15px;margin-top:18px}
+section{padding:80px 0}
+.head{text-align:center;margin-bottom:40px}
+.kicker{color:var(--blue);font-weight:600;margin:0 0 10px}
+.head p.sub{color:var(--soft);font-size:1.2rem;max-width:32em;margin:16px auto 0}
 
-.sim{background:var(--deep);color:#fff;border-radius:24px;padding:28px;margin:48px 0 80px}
-.sim h2{font-size:1.3rem}
-.money{font:600 clamp(2.4rem,8vw,4.2rem)/1.1 ui-rounded,-apple-system,sans-serif;font-variant-numeric:tabular-nums;margin:8px 0}
-.status{display:inline-block;background:#fff;color:var(--green);border-radius:8px;padding:4px 12px;font-weight:600}
+.laptop{max-width:920px;margin:0 auto}
+.screen{background:#111;border-radius:22px 22px 6px 6px;padding:14px}
+.screen img{display:block;width:100%;height:auto;aspect-ratio:1040/732;border-radius:8px;background:#fff}
+.base{height:16px;margin:0 -4%;background:linear-gradient(#d6d8dd,#a9acb4);border-radius:0 0 18px 18px;box-shadow:0 26px 40px -22px rgba(0,0,0,.4)}
+.switch{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;max-width:620px;margin:44px auto 0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.switch p{margin:0;font-size:15px;color:var(--soft);flex:1 1 220px}
+.seg{display:flex;background:var(--card);border-radius:10px;padding:3px}
+.seg button{font:500 14px/1 inherit;font-family:inherit;border:0;background:transparent;color:var(--soft);padding:9px 14px;border-radius:8px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.14)}
+
+.sim{background:var(--card);border-radius:28px;padding:32px;max-width:780px;margin:0 auto;text-align:center}
+.money{font:700 clamp(2.8rem,9vw,4.8rem)/1.1 ui-rounded,-apple-system,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin:10px 0}
+.status{display:inline-block;background:#fff;color:var(--green);border-radius:999px;padding:5px 16px;font-weight:600}
 .status.short{color:var(--red)}
-.days{display:grid;grid-template-columns:repeat(30,1fr);gap:3px;margin:24px 0 4px;align-items:end;height:90px}
-.day{background:rgba(255,255,255,.22);border-radius:3px;height:8px}
-.day.bill{background:#fff}
+.days{display:grid;grid-template-columns:repeat(30,1fr);gap:3px;align-items:end;height:90px;margin:20px 0 8px}
+.day{background:#d8d9df;border-radius:3px;height:8px}
+.day.bill{background:#9db8ee}
 .day.past{background:var(--blue)}
-input[type=range]{width:100%;accent-color:#fff;margin:0}
-label{display:block;font-weight:600;margin:6px 0}
-.paid{min-height:3.4em;margin:12px 0 0;max-width:none}
+input[type=range]{width:100%;accent-color:var(--blue);margin:0}
+label{display:block;font-weight:600;text-align:left}
+.paid{color:var(--soft);min-height:3.2em;margin:14px 0 0;font-size:15px}
 
-.shot{margin:0 0 88px}
-.shot img{display:block;width:100%;height:auto;margin-top:22px;border-radius:14px;border:1px solid #d9dde6;background:var(--white);box-shadow:0 24px 50px -30px rgba(23,35,63,.45)}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.card{background:var(--card);border-radius:24px;padding:30px}
+.card b{display:block;font:700 3rem/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.02em;margin-bottom:22px}
+.card h3{font-size:1.05rem;margin-bottom:6px}
+.card p{margin:0;color:var(--soft);font-size:15px}
 
-.list{display:grid;grid-template-columns:repeat(2,1fr);gap:28px 48px;margin:28px 0 88px;padding:0;list-style:none}
-.list strong{display:block;font-size:1.1rem}
-.list span{color:var(--soft)}
-.private{background:var(--white);border-radius:24px;padding:32px;margin-bottom:64px}
-footer{padding:24px 0 48px;color:var(--soft);font-size:.9rem}
-@media (max-width:640px){
-  .sim{padding:20px}
+.faq{max-width:720px;margin:0 auto}
+details{border-bottom:1px solid var(--line);padding:18px 0}
+summary{cursor:pointer;font-weight:600;font-size:1.1rem}
+details p{color:var(--soft);margin:10px 0 0}
+footer{border-top:1px solid var(--line);text-align:center;color:var(--soft);font-size:14px;padding:32px 22px 48px}
+@media (max-width:700px){
+  nav .link{display:none}
+  section{padding:56px 0}
+  .hero{padding-top:52px}
+  .cards{grid-template-columns:1fr}
+  .screen{padding:7px;border-radius:12px 12px 4px 4px}
+  .base{height:9px}
+  .sim{padding:22px 18px}
   .days{gap:2px}
-  .list{grid-template-columns:1fr}
 }
 </style>
 </head>
 <body>
-<div class="wrap">
-<header><img src="icon.png" alt="">Subscription Manager</header>
-<main>
-<h1>Tahu kapan ditagih, sebelum saldonya kurang.</h1>
-<p class="lead">App Mac untuk mencatat semua langganan di satu tempat. Kamu diingatkan sebelum jatuh tempo, dan diberi tahu kalau saldo kartu atau e-wallet tidak cukup.</p>
-<p><a class="button" href="#tampilan">Lihat tampilannya</a></p>
-<p class="note">Untuk macOS 14 ke atas. Gratis dan akan dibuka sebagai open source.</p>
+<nav aria-label="Utama"><div class="wrap">
+  <a class="brand" href="#top"><img src="icon.png" alt="">Subscription Manager</a>
+  <a class="link" href="#tampilan">Tampilan</a>
+  <a class="link" href="#saldo">Saldo</a>
+  <a class="link" href="#privasi">Privasi</a>
+  <a class="link" href="#tanya">Tanya jawab</a>
+  <a class="button" href="#saldo">Coba simulasi</a>
+</div></nav>
+<main class="wrap" id="top">
+<div class="hero">
+  <img src="icon.png" alt="">
+  <h1>Tahu kapan ditagih,<br>sebelum saldo <span class="grad">habis.</span></h1>
+  <p class="lead">Catat semua langganan di Mac. Kamu diingatkan sebelum jatuh tempo, dan diberi tahu kalau saldonya tidak cukup.</p>
+  <div class="actions">
+    <a class="button" href="#saldo">Coba simulasi saldo</a>
+    <a class="button ghost" href="#tampilan">Lihat tampilannya</a>
+  </div>
+  <p class="note">Gratis, akan dibuka sebagai open source · macOS 14 ke atas</p>
+</div>
 
-<section class="sim" aria-labelledby="sim-title">
-  <h2 id="sim-title">Coba geser tanggalnya</h2>
-  <p>Contoh: saldo Rp600.000 di awal bulan, dengan enam langganan.</p>
-  <label for="day">Tanggal <output id="dayout">1</output></label>
-  <div class="days" id="days" aria-hidden="true"></div>
-  <input type="range" id="day" min="1" max="30" value="1">
-  <div aria-live="polite">
-    <div class="money" id="money">Rp600.000</div>
-    <span class="status" id="status"></span>
-    <p class="paid" id="paid"></p>
+<section id="tampilan">
+  <div class="head">
+    <p class="kicker">Tampilan</p>
+    <h2>Satu app. <span>Semua tagihan.</span></h2>
+  </div>
+  <div class="laptop">
+    <div class="screen"><img id="shot" src="ringkasan.jpg" width="1040" height="732" alt="Halaman Ringkasan: total tagihan, peringatan saldo kurang, dan daftar yang belum dibayar"></div>
+    <div class="base"></div>
+  </div>
+  <div class="switch">
+    <p id="caption" aria-live="polite">Total per bulan dan per tahun, saldo yang kurang, dan tagihan yang belum dibayar.</p>
+    <div class="seg" role="group" aria-label="Pilih halaman">
+      <button type="button" aria-pressed="true" data-shot="ringkasan">Ringkasan</button>
+      <button type="button" aria-pressed="false" data-shot="kalender">Kalender</button>
+      <button type="button" aria-pressed="false" data-shot="langganan">Langganan</button>
+    </div>
   </div>
 </section>
 
-<section class="shot" id="tampilan">
-  <h2>Semua yang perlu dibayar, begitu dibuka</h2>
-  <p>Total per bulan dan per tahun, saldo yang kurang, dan tagihan yang belum dicentang.</p>
-  <img src="ringkasan.jpg" width="1040" height="732" alt="Halaman Ringkasan: total tagihan, peringatan saldo kurang, dan daftar yang belum dibayar">
-</section>
-<section class="shot">
-  <h2>Sebulan penuh dalam satu kalender</h2>
-  <p>Logo layanan muncul di tanggal tagihnya, dengan tanda centang untuk yang sudah lunas.</p>
-  <img src="kalender.jpg" width="1040" height="732" loading="lazy" alt="Kalender Desember berisi logo layanan di tanggal tagihan">
-</section>
-<section class="shot">
-  <h2>Patungan tidak perlu diingat-ingat</h2>
-  <p>Catat siapa yang ikut, berapa bagiannya, dan siapa yang sudah bayar. Atau tandai kamu yang ikut patungan.</p>
-  <img src="langganan.jpg" width="1040" height="732" loading="lazy" alt="Daftar langganan yang dikelompokkan menjadi Patungan dan Pribadi">
+<section id="saldo">
+  <div class="head">
+    <p class="kicker">Peringatan saldo</p>
+    <h2>Geser tanggalnya.<br><span>Lihat saldonya habis.</span></h2>
+    <p class="sub">Contoh: saldo Rp600.000 di awal bulan, dengan enam langganan.</p>
+  </div>
+  <div class="sim">
+    <label for="day">Tanggal <output id="dayout">1</output></label>
+    <div class="days" id="days" aria-hidden="true"></div>
+    <input type="range" id="day" min="1" max="30" value="1">
+    <div aria-live="polite">
+      <div class="money" id="money">Rp600.000</div>
+      <span class="status" id="status"></span>
+      <p class="paid" id="paid"></p>
+    </div>
+  </div>
 </section>
 
-<h2>Yang juga ada</h2>
-<ul class="list">
-  <li><strong>Pengingat</strong><span>H-7, H-3, H-1, dan hari H, dengan tombol Sudah dibayar.</span></li>
-  <li><strong>Menu bar dan widget</strong><span>Tagihan terdekat terlihat tanpa membuka app.</span></li>
-  <li><strong>Kalender Apple, Google, atau Outlook</strong><span>Tagihan bisa disalin satu arah ke kalendermu.</span></li>
-  <li><strong>Mata uang asing</strong><span>Langganan dolar ikut dijumlahkan ke rupiah, sebagai perkiraan.</span></li>
-  <li><strong>Riwayat dan grafik</strong><span>Lihat pengeluaran 6 atau 12 bulan dan per kategori.</span></li>
-  <li><strong>Tidak takut salah hapus</strong><span>Urungkan, pulihkan sampai 30 hari, dan backup otomatis harian.</span></li>
-</ul>
+<section id="privasi">
+  <div class="head">
+    <p class="kicker">Privasi</p>
+    <h2>Data langgananmu tetap <span class="grad">di Mac kamu.</span></h2>
+    <p class="sub">Tanpa server, tanpa akun, tanpa pelacakan.</p>
+  </div>
+  <div class="cards">
+    <div class="card"><b>100%</b><h3>Tersimpan di Mac</h3><p>Internet hanya untuk kurs, logo dari App Store, dan sinkron kalender kalau kamu nyalakan.</p></div>
+    <div class="card"><b>0</b><h3>Nomor kartu disimpan</h3><p>App tidak pernah memintanya. Cukup nama panggilan seperti “BCA Debit”.</p></div>
+    <div class="card"><b>4</b><h3>Kali diingatkan</h3><p>H-7, H-3, H-1, dan hari H, dengan tombol Sudah dibayar.</p></div>
+    <div class="card"><b>30</b><h3>Hari untuk memulihkan</h3><p>Yang terhapus bisa dikembalikan. Backup otomatis dibuat setiap hari.</p></div>
+  </div>
+</section>
 
-<section class="private">
-  <h2>Datamu tetap di Mac kamu</h2>
-  <p>Tidak ada akun, server, atau pelacakan. App tidak pernah meminta nomor kartu.</p>
-  <p>Internet hanya dipakai untuk mengambil kurs, logo dari App Store, dan sinkron kalender kalau kamu nyalakan. Kurs dan logo bisa dimatikan.</p>
+<section id="tanya">
+  <div class="head"><h2>Pertanyaan yang sering muncul.</h2></div>
+  <div class="faq">
+    <details><summary>Apakah gratis?</summary><p>Ya. Kode sumbernya akan dibuka dengan lisensi MIT.</p></details>
+    <details><summary>Sudah bisa diunduh?</summary><p>Belum. Versi siap unduh belum tersedia.</p></details>
+    <details><summary>Bisa untuk akun patungan?</summary><p>Bisa. Catat siapa yang ikut, berapa bagiannya, dan siapa yang sudah bayar.</p></details>
+    <details><summary>Bisa masuk ke kalender saya?</summary><p>Bisa disalin satu arah ke kalender Apple, Google, atau Outlook yang sudah ada di Mac.</p></details>
+    <details><summary>Apakah pengingat jalan saat Mac mati?</summary><p>Tidak. Mac harus menyala agar pengingat muncul.</p></details>
+  </div>
 </section>
 </main>
 <footer>Contoh data di halaman ini fiktif. Nama dan logo layanan milik pemiliknya masing-masing.</footer>
-</div>
 <script>
 const bills = {2:["Gym",350000],3:["iCloud+",49000],5:["Netflix",186000],8:["Spotify",14000],12:["YouTube Premium",59000],20:["Notion",160000]};
 const start = 600000;
@@ -136,6 +198,21 @@ function show() {
 }
 slider.addEventListener("input", show);
 show();
+
+const shots = {
+  ringkasan: "Total per bulan dan per tahun, saldo yang kurang, dan tagihan yang belum dibayar.",
+  kalender: "Logo layanan muncul di tanggal tagihnya, dengan centang untuk yang sudah lunas.",
+  langganan: "Patungan dan pribadi dipisah, lengkap dengan bagianmu."
+};
+const buttons = document.querySelectorAll("[data-shot]");
+buttons.forEach(button => button.addEventListener("click", () => {
+  const name = button.dataset.shot;
+  buttons.forEach(b => b.setAttribute("aria-pressed", b === button));
+  const image = document.getElementById("shot");
+  image.src = name + ".jpg";
+  image.alt = "Halaman " + button.textContent + ": " + shots[name];
+  document.getElementById("caption").textContent = shots[name];
+}));
 </script>
 </body>
 </html>
