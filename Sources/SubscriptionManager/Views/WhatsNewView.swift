@@ -7,7 +7,7 @@ struct WhatsNewView: View {
     var body: some View {
         VStack(spacing: 0) {
             Form {
-                ForEach(releaseNotes, id: \.date) { note in
+                ForEach(releaseNotes, id: \.version) { note in
                     Section("\(note.version) · \(title(note.date))") {
                         group(state.t("Fitur", "Features"), "sparkles", note.features)
                         group(state.t("Pembenahan", "Improvements"), "wrench.and.screwdriver", note.fixes)

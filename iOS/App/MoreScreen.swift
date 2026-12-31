@@ -35,7 +35,7 @@ struct NewsScreen: View {
 
     var body: some View {
         List {
-            ForEach(releaseNotes, id: \.date) { note in
+            ForEach(releaseNotes, id: \.version) { note in
                 Section("\(note.version) · \(longDate(note.date, state.language))") {
                     group(state.t("Fitur", "Features"), "sparkles", note.features)
                     group(state.t("Pembenahan", "Improvements"), "wrench.and.screwdriver", note.fixes)

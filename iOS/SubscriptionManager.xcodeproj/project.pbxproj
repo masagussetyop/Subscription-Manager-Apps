@@ -304,7 +304,7 @@
 				CODE_SIGN_ENTITLEMENTS = App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				INFOPLIST_FILE = "App-Info.plist";
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Subscriptions;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -314,7 +314,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID)";
 				PRODUCT_MODULE_NAME = SubscriptionManager;
 				PRODUCT_NAME = SubscriptionManager;
@@ -332,7 +332,7 @@
 				CODE_SIGN_ENTITLEMENTS = App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				INFOPLIST_FILE = "App-Info.plist";
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Subscriptions;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -342,7 +342,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID)";
 				PRODUCT_MODULE_NAME = SubscriptionManager;
 				PRODUCT_NAME = SubscriptionManager;
@@ -351,8 +351,8 @@
 			};
 			name = Release;
 		};
-		C10000000000000000000062 = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = ""; CODE_SIGN_ENTITLEMENTS = Widget.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 2; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = Widget/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = Subscriptions; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", ); MARKETING_VERSION = 0.2.0; PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID).widget"; PRODUCT_NAME = Widget; SKIP_INSTALL = YES; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; TARGETED_DEVICE_FAMILY = 1; }; name = Debug; };
-		C10000000000000000000063 = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = ""; CODE_SIGN_ENTITLEMENTS = Widget.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 2; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = Widget/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = Subscriptions; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", ); MARKETING_VERSION = 0.2.0; PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID).widget"; PRODUCT_NAME = Widget; SKIP_INSTALL = YES; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; TARGETED_DEVICE_FAMILY = 1; }; name = Release; };
+		C10000000000000000000062 = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = ""; CODE_SIGN_ENTITLEMENTS = Widget.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 3; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = Widget/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = Subscriptions; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", ); MARKETING_VERSION = 0.3.0; PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID).widget"; PRODUCT_NAME = Widget; SKIP_INSTALL = YES; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; TARGETED_DEVICE_FAMILY = 1; }; name = Debug; };
+		C10000000000000000000063 = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = ""; CODE_SIGN_ENTITLEMENTS = Widget.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 3; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = Widget/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = Subscriptions; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", ); MARKETING_VERSION = 0.3.0; PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID).widget"; PRODUCT_NAME = Widget; SKIP_INSTALL = YES; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; TARGETED_DEVICE_FAMILY = 1; }; name = Release; };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
