@@ -257,6 +257,8 @@ struct SettingsView: View {
                     Text(state.t("Pilih…", "Choose…")).tag("")
                     ForEach(sync.destinations) { Text("\($0.account): \($0.name)").tag($0.id) }
                 }
+                LabeledContent(state.t("Terakhir sinkron", "Last synced"),
+                               value: lastSyncText(sync.lastSync, count: sync.lastCount, state.language))
                 LabeledContent {
                     Button(state.t("Tambah akun…", "Add account…")) { sync.openAccounts() }
                 } label: {
@@ -289,6 +291,7 @@ struct SettingsView: View {
         let previous = sync.destination
         guard destination != previous else { return }
         sync.clear(previous)
+        sync.forgetLastSync()
         sync.destination = destination
         state.reschedule(context)
     }

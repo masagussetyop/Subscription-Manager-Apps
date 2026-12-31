@@ -14,6 +14,9 @@ struct CalendarDestination: Identifiable, Hashable {
     private let store = EKEventStore()
     private(set) var destinations: [CalendarDestination] = []
     private(set) var problem: String?
+    /// When the calendar was last known to match the app, and how many events that was.
+    private(set) var lastSync = UserDefaults.standard.object(forKey: "calendarLastSync") as? Date
+    private(set) var lastCount = UserDefaults.standard.integer(forKey: "calendarLastCount")
 
     var enabled = UserDefaults.standard.bool(forKey: "calendarSync") {
         didSet { UserDefaults.standard.set(enabled, forKey: "calendarSync") }
@@ -67,7 +70,7 @@ struct CalendarDestination: Identifiable, Hashable {
             let signature = target.calendarIdentifier + events.map { "\($0.date.timeIntervalSince1970)\($0.title)" }.joined()
             let wanted = events.count
             guard signature != UserDefaults.standard.string(forKey: "calendarSignature")
-                    || ownEvents(in: target).count != wanted else { return }
+                    || ownEvents(in: target).count != wanted else { return finished(wanted) }
             for event in ownEvents(in: target) { try store.remove(event, span: .thisEvent, commit: false) }
             for item in events {
                 let event = EKEvent(eventStore: store)
@@ -81,11 +84,26 @@ struct CalendarDestination: Identifiable, Hashable {
             }
             try store.commit()
             UserDefaults.standard.set(signature, forKey: "calendarSignature")
-            problem = nil
+            finished(wanted)
         } catch {
             store.reset()
             problem = error.localizedDescription
         }
+    }
+
+    private func finished(_ count: Int) {
+        problem = nil
+        record(Date(), count)
+    }
+
+    /// A new destination has not been written to yet.
+    func forgetLastSync() { record(nil, 0) }
+
+    private func record(_ date: Date?, _ count: Int) {
+        lastSync = date
+        lastCount = count
+        UserDefaults.standard.set(date, forKey: "calendarLastSync")
+        UserDefaults.standard.set(count, forKey: "calendarLastCount")
     }
 
     /// Takes this app's events out of a calendar that is no longer the destination.
@@ -122,4 +140,11 @@ struct CalendarDestination: Identifiable, Hashable {
         return store.events(matching: store.predicateForEvents(withStart: month, end: end, calendars: [calendar]))
             .filter { $0.notes?.contains(calendarEventMark) == true && $0.startDate >= month }
     }
+}
+
+func lastSyncText(_ date: Date?, count: Int, today: Date = Date(), _ language: Language) -> String {
+    guard let date else { return language.pick("Belum pernah", "Never") }
+    let day = appCalendar.isDate(date, inSameDayAs: today) ? language.pick("Hari ini", "Today") : shortDate(date, language, today: today)
+    let time = date.formatted(.dateTime.hour().minute().locale(language.locale))
+    return "\(day), \(time) · " + language.pick("\(count) acara", count == 1 ? "1 event" : "\(count) events")
 }
