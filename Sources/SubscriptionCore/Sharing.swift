@@ -58,7 +58,8 @@ public func periods(for sub: SubscriptionInfo, member: Member, today: Date, ahea
     let now = calendar.startOfDay(for: today)
     var days: Set<String> = []
     var coming = 0
-    while let next = nextChargeDate(for: sub, onOrAfter: date, calendar: calendar) {
+    let source = asBilled(sub, calendar: calendar)
+    while let source, let next = nextChargeDate(for: source.sub, onOrAfter: date, calendar: calendar), next <= source.last {
         if next > now {
             guard coming < ahead else { break }
             coming += 1

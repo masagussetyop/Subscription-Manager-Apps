@@ -87,6 +87,8 @@ public struct SubscriptionInfo: Hashable, Sendable {
     public var pauses: [Pause] = []
     /// Earlier prices, so a price change does not rewrite what is still unpaid.
     public var oldPrices: [OldPrice] = []
+    /// The day it was paused or stopped, while it still is; empty when unknown.
+    public var stoppedOn = ""
     /// When it was added here; nil for records older than overdue tracking.
     public var trackedFrom: Date?
     /// When it was last confirmed as still in use.

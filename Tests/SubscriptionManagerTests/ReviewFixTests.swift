@@ -204,3 +204,12 @@ private actor Counter {
     memory.keys = ["b", "c"]
     #expect(CalendarMemory(defaults: after, durable: durable).keys == ["b", "c"])
 }
+
+@MainActor @Test func theRecordSaysWhenItWasStopped() throws {
+    let container = try makeContainer(inMemory: true)
+    let record = saved(container)
+    record.setStatus(.paused, today: date(3, 1))
+    #expect(record.info.stoppedOn == "2027-03-01")
+    record.setStatus(.active, today: date(4, 1))
+    #expect(record.info.stoppedOn == "")
+}

@@ -104,6 +104,16 @@ struct SummaryScreen: View {
                     .foregroundStyle(.red)
             }
         }
+        let uncounted = budgetLeftOut(subs, budget: state.budget, rates: state.rates.rates)
+        if !uncounted.isEmpty {
+            let list = uncounted.joined(separator: ", ")
+            Section {
+                Label(state.t("Anggaran belum menghitung tagihan \(list): kurs belum tersedia.",
+                              "The budget does not count \(list) charges yet: no exchange rate."),
+                      systemImage: "questionmark.circle.fill")
+                    .foregroundStyle(.orange)
+            }
+        }
         let short = shortfalls(state.owed(subs), rates: state.rates.rates)
         if !short.isEmpty {
             Section(state.t("Saldo kurang", "Low balance")) {

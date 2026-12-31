@@ -7,7 +7,6 @@ public func nextChargeDate(for sub: SubscriptionInfo, onOrAfter day: Date, calen
     let target = calendar.startOfDay(for: day)
     if base >= target { return base }
     if sub.type == .oneTime { return nil }
-    let limit = sub.type == .fixed ? max(sub.paymentCount, 1) : Int.max
 
     let component: Calendar.Component
     let step: Int
@@ -15,6 +14,18 @@ public func nextChargeDate(for sub: SubscriptionInfo, onOrAfter day: Date, calen
     case .weekly: (component, step) = (.day, 7)
     case .months(let n): (component, step) = (.month, max(n, 1))
     case .yearly: (component, step) = (.year, 1)
+    }
+
+    // A paused billing day does not use up a payment of a fixed one.
+    var limit = Int.max
+    if sub.type == .fixed {
+        var counted = 0
+        limit = 0
+        while counted < max(sub.paymentCount, 1), limit < 5000,
+              let date = calendar.date(byAdding: component, value: limit * step, to: base) {
+            if sub.owes(dayKey(date, calendar: calendar)) { counted += 1 }
+            limit += 1
+        }
     }
 
     // Counted from the anchor each time, so a 31st never drifts to the 28th.
@@ -32,7 +43,7 @@ public func paymentNumber(_ sub: SubscriptionInfo, today: Date, calendar: Calend
     let now = calendar.startOfDay(for: today)
     var count = 0
     while count < sub.paymentCount, let date = nextChargeDate(for: sub, onOrAfter: cursor, calendar: calendar), date <= now {
-        count += 1
+        if sub.owes(dayKey(date, calendar: calendar)) { count += 1 }
         guard let following = calendar.date(byAdding: .day, value: 1, to: date) else { break }
         cursor = following
     }

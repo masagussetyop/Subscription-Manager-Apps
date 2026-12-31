@@ -83,3 +83,61 @@ private func netflix() -> SubscriptionInfo { SubscriptionInfo(name: "Netflix", p
     #expect(snapshot.due(within: 7, of: date(1, 1), calendar: cal).amount == 100)
     #expect(snapshot.unconverted(within: 7, of: date(1, 1), calendar: cal) == 1)
 }
+
+private func installment() -> SubscriptionInfo {
+    var sub = netflix()
+    sub.type = .fixed
+    sub.paymentCount = 6
+    sub.pauses = [Pause(from: "2027-02-01", to: "2027-05-01")]
+    return sub
+}
+
+@Test func pausedMonthsDoNotUseUpAnInstallment() {
+    let days = charges(for: [installment()], from: date(1, 1), through: date(12, 31), calendar: cal).map { dayKey($0.date, calendar: cal) }
+    #expect(days == ["2027-01-05", "2027-05-05", "2027-06-05", "2027-07-05", "2027-08-05", "2027-09-05"])
+    #expect(paymentNumber(installment(), today: date(5, 10), calendar: cal) == 2)
+}
+
+private func stopped(_ status: SubStatus, on day: String) -> SubscriptionInfo {
+    var sub = netflix()
+    sub.status = status
+    sub.stoppedOn = day
+    sub.trackedFrom = date(1, 1)
+    return sub
+}
+
+@Test func whatFellDueBeforeAStopIsStillOverdue() {
+    for status in [SubStatus.paused, .cancelled] {
+        let overdue = overdueCharges(for: [stopped(status, on: "2027-03-01")], since: date(1, 1), today: date(6, 10), calendar: cal)
+        #expect(overdue.map { dayKey($0.date, calendar: cal) } == ["2027-01-05", "2027-02-05"])
+        #expect(overdue.first?.sub.status == status)
+    }
+}
+
+@Test func aStoppedInstallmentKeepsOnlyWhatCameBeforeTheStop() {
+    var sub = stopped(.cancelled, on: "2027-02-20")
+    sub.type = .fixed
+    sub.paymentCount = 6
+    #expect(charges(for: [sub], from: date(1, 1), through: date(12, 31), calendar: cal).count == 2)
+}
+
+@Test func nothingIsAskedOfOneAddedAlreadyStopped() {
+    var sub = stopped(.paused, on: "2027-03-10")
+    sub.trackedFrom = date(3, 10)
+    #expect(charges(for: [sub], from: date(3, 1), through: date(3, 31), calendar: cal).isEmpty)
+}
+
+@Test func theBudgetSaysWhatItCannotCount() {
+    let sub = SubscriptionInfo(name: "Claude", price: 20, currency: "USD", anchor: date(1, 5))
+    let budget = Money(amount: 1000, currency: "IDR")
+    #expect(budgetLeftOut([netflix(), sub], budget: budget, rates: nil) == ["USD"])
+    #expect(budgetLeftOut([netflix()], budget: budget, rates: nil).isEmpty)
+    #expect(budgetLeftOut([sub], budget: nil, rates: nil).isEmpty)
+}
+
+@Test func sharesFromBeforeAStopAreStillOwedToMe() {
+    var sub = stopped(.cancelled, on: "2027-03-01")
+    sub.members = [Member(name: "Budi", since: date(1, 1))]
+    let owed = debts(for: [sub], today: date(6, 10), calendar: cal)
+    #expect(owed.map(\.days) == [["2027-01-05", "2027-02-05"]])
+}

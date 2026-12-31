@@ -30,6 +30,20 @@ extension SubscriptionInfo {
     }
 }
 
+/// What to read billing days from, and the last one that can be asked for. A stopped subscription still
+/// owes what fell due before it stopped; nil when nothing is known to be owed.
+func asBilled(_ sub: SubscriptionInfo, calendar: Calendar) -> (sub: SubscriptionInfo, last: Date)? {
+    guard sub.status == .paused || sub.status == .cancelled else { return (sub, .distantFuture) }
+    let added = sub.trackedFrom.map { dayKey($0, calendar: calendar) } ?? ""
+    let parts = sub.stoppedOn.split(separator: "-").compactMap { Int($0) }
+    guard sub.stoppedOn > added, parts.count == 3,
+          let stop = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])),
+          let last = calendar.date(byAdding: .day, value: -1, to: stop) else { return nil }
+    var running = sub
+    running.status = .active
+    return (running, last)
+}
+
 /// Where ticks go when the billing day changes: to the new charge in the same month, or the nearest one for weekly.
 /// A tick with no such charge stays where it is.
 public func movedDays(_ days: Set<String>, to sub: SubscriptionInfo, calendar: Calendar) -> [String: String] {
@@ -65,8 +79,9 @@ public func charges(for subs: [SubscriptionInfo], from: Date, through: Date, cal
     let end = calendar.startOfDay(for: through)
     var result: [Charge] = []
     for sub in subs {
+        guard let source = asBilled(sub, calendar: calendar) else { continue }
         var cursor = calendar.startOfDay(for: from)
-        while let date = nextChargeDate(for: sub, onOrAfter: cursor, calendar: calendar), date <= end {
+        while let date = nextChargeDate(for: source.sub, onOrAfter: cursor, calendar: calendar), date <= min(end, source.last) {
             let day = dayKey(date, calendar: calendar)
             if sub.owes(day) { result.append(Charge(sub: sub, date: date, money: billed(sub, on: day))) }
             guard let following = calendar.date(byAdding: .day, value: 1, to: date) else { break }

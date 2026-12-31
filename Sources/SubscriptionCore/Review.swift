@@ -12,6 +12,14 @@ public func dueForCheck(_ subs: [SubscriptionInfo], today: Date, everyDays: Int,
     .sorted { $0.name.lowercased() < $1.name.lowercased() }
 }
 
+/// Currencies the budget check cannot count for want of a rate.
+public func budgetLeftOut(_ subs: [SubscriptionInfo], budget: Money?, rates: ExchangeRates?) -> [String] {
+    guard let budget else { return [] }
+    return monthlyTotals(subs).keys
+        .filter { convert(Money(amount: 1, currency: $0), to: budget.currency, rates: rates) == nil }
+        .sorted()
+}
+
 /// How far the monthly cost is past the budget, in the budget's currency.
 public func overBudget(_ subs: [SubscriptionInfo], budget: Money?, rates: ExchangeRates?) -> Money? {
     guard let budget else { return nil }

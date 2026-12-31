@@ -102,6 +102,7 @@ import SubscriptionCore
             return OldPrice(until: parts[0], money: Money(amount: amount, currency: parts[2]))
         }
         info.trackedFrom = createdAt
+        if info.status == .paused || info.status == .cancelled { info.stoppedOn = pausedOn }
         info.checkedAt = checkedAt
         info.account = account
         info.type = PaymentType(rawValue: typeRaw) ?? .recurring
