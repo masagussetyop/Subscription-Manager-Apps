@@ -7,6 +7,8 @@ import SubscriptionCore
 
     private(set) var rates: ExchangeRates?
     private(set) var failed = false
+    /// Reminders and the widget hold converted amounts, so new rates redo them.
+    @ObservationIgnored var onChange: (() -> Void)?
     private let defaults: UserDefaults
     private let fetch: Fetch
 
@@ -29,6 +31,7 @@ import SubscriptionCore
         failed = false
         defaults.set(data, forKey: "rates")
         defaults.set(now, forKey: "ratesFetched")
+        onChange?()
     }
 
     nonisolated static let download: Fetch = {

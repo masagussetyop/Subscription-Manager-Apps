@@ -31,8 +31,9 @@ public struct Debt: Hashable, Sendable {
 }
 
 /// Each person's part of one bill. Fixed amounts come off first; the rest is split evenly with me.
-public func shares(of sub: SubscriptionInfo) -> [Share] {
-    let bill = effectiveMoney(sub)
+public func shares(of sub: SubscriptionInfo) -> [Share] { shares(of: sub, bill: effectiveMoney(sub)) }
+
+private func shares(of sub: SubscriptionInfo, bill: Money) -> [Share] {
     let fixed = sub.members.compactMap(\.amount).reduce(0, +)
     let even = sub.members.filter { $0.amount == nil }.count
     var each = max(0, bill.amount - fixed) / Decimal(even + 1), rounded = Decimal()
@@ -66,7 +67,7 @@ public func periods(for sub: SubscriptionInfo, member: Member, today: Date, ahea
     // Days I ticked as paid still count after the subscription is stopped.
     let from = dayKey(member.since, calendar: calendar), until = dayKey(today, calendar: calendar)
     days.formUnion(sub.paidDays.filter { $0 >= from && $0 <= until })
-    return days.sorted()
+    return days.filter { sub.owes($0) }.sorted()
 }
 
 /// Who still owes me, for billing days up to today.
@@ -78,7 +79,11 @@ public func debts(for subs: [SubscriptionInfo], today: Date, calendar: Calendar)
                 .filter { $0 <= until && sub.memberPaid[paymentKey(share.member.id, $0)] == nil }
             guard !days.isEmpty, share.amount > 0 else { return nil }
             return Debt(sub: sub, member: share.member, days: days,
-                        amount: Money(amount: share.amount * Decimal(days.count), currency: effectiveMoney(sub).currency))
+                        // Each day at the price it had then.
+                        amount: Money(amount: days.reduce(Decimal()) { sum, day in
+                            sum + (shares(of: sub, bill: billed(sub, on: day))
+                                .first { $0.member.id == share.member.id }?.amount ?? 0)
+                        }, currency: effectiveMoney(sub).currency))
         }
     }
     .sorted { ($0.member.name.lowercased(), $0.sub.title) < ($1.member.name.lowercased(), $1.sub.title) }

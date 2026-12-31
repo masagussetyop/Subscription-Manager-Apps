@@ -26,14 +26,18 @@ func serviceSymbol(_ name: String) -> String? {
     typealias Fetch = @Sendable (String) async -> Data?
 
     private var images: [String: PlatformImage] = [:]
-    @ObservationIgnored private var tried: Set<String> = []
+    /// When a logo was last looked for, so a failed download is retried, but not on every redraw.
+    @ObservationIgnored private var tried: [String: Date] = [:]
+    private let now: () -> Date
     private let folder: URL
     private let allowed: () -> Bool
     private let fetch: Fetch
 
     init(folder: URL = URL.applicationSupportDirectory.appending(path: "SubscriptionManager/logos"),
          allowed: @escaping () -> Bool = { UserDefaults.standard.object(forKey: "downloadLogos") as? Bool ?? true },
+         now: @escaping () -> Date = Date.init,
          fetch: @escaping Fetch = LogoStore.searchAppStore) {
+        self.now = now
         self.folder = folder
         self.allowed = allowed
         self.fetch = fetch
@@ -120,7 +124,9 @@ func serviceSymbol(_ name: String) -> String? {
     func load(_ name: String) async {
         let slug = logoSlug(name)
         loadLocal(name)
-        guard !slug.isEmpty, images[slug] == nil, allowed(), tried.insert(slug).inserted else { return }
+        guard !slug.isEmpty, images[slug] == nil, allowed(),
+              tried[slug].map({ now().timeIntervalSince($0) > 600 }) ?? true else { return }
+        tried[slug] = now()
         let saved = folder.appending(path: "\(slug).png")
         guard let data = await fetch(name), data.count < 5_000_000, let image = PlatformImage(data: data) else { return }
         images[slug] = image

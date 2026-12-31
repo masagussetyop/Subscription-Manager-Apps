@@ -11,7 +11,7 @@ public struct Payment: Hashable, Sendable {
 /// Newest first. Ticks made before amounts were kept are shown at the current price.
 public func payments(for subs: [SubscriptionInfo]) -> [Payment] {
     subs.flatMap { sub in
-        sub.paidDays.map { Payment(sub: sub, day: $0, money: sub.paidAmounts[$0] ?? effectiveMoney(sub)) }
+        sub.paidDays.map { Payment(sub: sub, day: $0, money: sub.paidAmounts[$0] ?? billed(sub, on: $0)) }
     }
     .sorted { ($1.day, $0.sub.title.lowercased()) < ($0.day, $1.sub.title.lowercased()) }
 }

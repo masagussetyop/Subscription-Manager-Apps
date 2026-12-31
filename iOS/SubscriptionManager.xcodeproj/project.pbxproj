@@ -11,6 +11,7 @@
 		A10000000000000000000015 /* Logos in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000014 /* Logos */; };
 		A100000000000000000000C8 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000064 /* AppState.swift */; };
 		A100000000000000000000C9 /* Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000065 /* Backup.swift */; };
+		A100000000000000000000F1 /* BackupSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F2 /* BackupSettings.swift */; };
 		A100000000000000000000CA /* CalendarSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000066 /* CalendarSync.swift */; };
 		A100000000000000000000CB /* ImportStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000067 /* ImportStore.swift */; };
 		A100000000000000000000CC /* LogoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000068 /* LogoStore.swift */; };
@@ -32,6 +33,7 @@
 		A10000000000000000000014 /* Logos */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Logos; path = ../Resources/Logos; sourceTree = "<group>"; };
 		A10000000000000000000064 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		A10000000000000000000065 /* Backup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backup.swift; sourceTree = "<group>"; };
+		A100000000000000000000F2 /* BackupSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupSettings.swift; sourceTree = "<group>"; };
 		A10000000000000000000066 /* CalendarSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarSync.swift; sourceTree = "<group>"; };
 		A10000000000000000000067 /* ImportStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportStore.swift; sourceTree = "<group>"; };
 		A10000000000000000000068 /* LogoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogoStore.swift; sourceTree = "<group>"; };
@@ -95,6 +97,7 @@
 			children = (
 				A10000000000000000000064 /* AppState.swift */,
 				A10000000000000000000065 /* Backup.swift */,
+				A100000000000000000000F2 /* BackupSettings.swift */,
 				A10000000000000000000066 /* CalendarSync.swift */,
 				A10000000000000000000067 /* ImportStore.swift */,
 				A10000000000000000000068 /* LogoStore.swift */,
@@ -191,6 +194,7 @@
 			files = (
 				A100000000000000000000C8 /* AppState.swift in Sources */,
 				A100000000000000000000C9 /* Backup.swift in Sources */,
+				A100000000000000000000F1 /* BackupSettings.swift in Sources */,
 				A100000000000000000000CA /* CalendarSync.swift in Sources */,
 				A100000000000000000000CB /* ImportStore.swift in Sources */,
 				A100000000000000000000CC /* LogoStore.swift in Sources */,

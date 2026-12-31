@@ -18,6 +18,11 @@ public func effectiveMoney(_ sub: SubscriptionInfo) -> Money {
     return Money(amount: sub.price, currency: sub.currency)
 }
 
+/// What the card is billed for one billing day.
+public func billed(_ sub: SubscriptionInfo, on day: String) -> Money {
+    sub.oldPrices.filter { day < $0.until }.min { $0.until < $1.until }?.money ?? effectiveMoney(sub)
+}
+
 /// Rupiah and euro group with dots; the other currencies offered group with commas.
 private func separators(for currency: String) -> (grouping: Character, decimal: Character) {
     ["IDR", "EUR"].contains(currency) ? (".", ",") : (",", ".")

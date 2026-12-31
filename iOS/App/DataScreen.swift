@@ -13,6 +13,7 @@ struct DataScreen: View {
     @State private var imported: CSVFile?
     @State private var restoring: Backup?
     @State private var done: String?
+    @State private var automatic: [URL] = []
 
     private enum Picking {
         case backup, csv
@@ -40,6 +41,13 @@ struct DataScreen: View {
                 Text(state.t("Pindah dari atau ke Mac lewat file ini, misalnya dengan AirDrop. Memulihkan menambah dan memperbarui, tidak menghapus. Backup otomatis harian juga disimpan di iPhone.",
                              "Move data from or to the Mac with this file, for example over AirDrop. Restoring adds and updates, never deletes. A daily automatic backup is also kept on this iPhone."))
             }
+            if !automatic.isEmpty {
+                Section(state.t("Backup otomatis", "Automatic backups")) {
+                    ForEach(automatic, id: \.self) { file in
+                        Button(backupDay(file), systemImage: "clock.arrow.circlepath") { open(automatic: file) }
+                    }
+                }
+            }
             Section("CSV") {
                 Button(state.t("Impor CSV…", "Import CSV…"), systemImage: "square.and.arrow.down") { pick(.csv) }
                 Button(state.t("Ekspor CSV…", "Export CSV…"), systemImage: "square.and.arrow.up", action: export)
@@ -48,6 +56,7 @@ struct DataScreen: View {
                 Label(done, systemImage: "checkmark.circle").foregroundStyle(.green)
             }
         }
+        .onAppear { automatic = AutoBackup(folder: dataFolder.appending(path: "backups")).files() }
         // One importer for both: SwiftUI honours only one per view.
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: picking?.types ?? [.json]) { result in
             do {
@@ -65,8 +74,22 @@ struct DataScreen: View {
             Button(state.t("Pulihkan", "Restore")) { restore(backup) }
             Button(state.t("Batal", "Cancel"), role: .cancel) {}
         } message: { backup in
-            Text(state.t("\(backup.subscriptions.count) langganan dan \(backup.methods.count) metode bayar. Data dengan ID yang sama akan ditimpa.",
-                         "\(backup.subscriptions.count) subscriptions and \(backup.methods.count) payment methods. Entries with the same ID are overwritten."))
+            Text(state.t("\(backup.subscriptions.count) langganan dan \(backup.methods.count) metode bayar. Data dengan ID yang sama dan pengaturan akan ditimpa; centang yang lebih baru tetap ada.",
+                         "\(backup.subscriptions.count) subscriptions and \(backup.methods.count) payment methods. Entries with the same ID and your settings are overwritten; newer ticks are kept."))
+        }
+    }
+
+    /// "auto-2027-01-02.json" reads as the day.
+    private func backupDay(_ file: URL) -> String {
+        longDate(String(file.deletingPathExtension().lastPathComponent.dropFirst("auto-".count)), state.language)
+    }
+
+    private func open(automatic file: URL) {
+        done = nil
+        do {
+            restoring = try Backup.read(Data(contentsOf: file))
+        } catch {
+            state.errorMessage = state.t("Gagal membaca file", "Could not read the file") + ": \(error.localizedDescription)"
         }
     }
 
@@ -124,6 +147,7 @@ struct DataScreen: View {
         do {
             try backup.restore(into: context, logos: state.logos)
             if let since = backup.trackingSince { state.extendTracking(to: since) }
+            state.adopt(backup.settings)
             if state.save(context) { done = state.t("Backup dipulihkan.", "Backup restored.") }
         } catch {
             context.rollback()

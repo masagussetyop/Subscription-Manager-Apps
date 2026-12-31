@@ -208,8 +208,8 @@ struct SettingsView: View {
             Button(state.t("Pulihkan", "Restore")) { restore(backup) }
             Button(state.t("Batal", "Cancel"), role: .cancel) {}
         } message: { backup in
-            Text(state.t("\(backup.subscriptions.count) langganan dan \(backup.methods.count) metode bayar. Data dengan ID yang sama akan ditimpa.",
-                         "\(backup.subscriptions.count) subscriptions and \(backup.methods.count) payment methods. Entries with the same ID are overwritten."))
+            Text(state.t("\(backup.subscriptions.count) langganan dan \(backup.methods.count) metode bayar. Data dengan ID yang sama dan pengaturan akan ditimpa; centang yang lebih baru tetap ada.",
+                         "\(backup.subscriptions.count) subscriptions and \(backup.methods.count) payment methods. Entries with the same ID and your settings are overwritten; newer ticks are kept."))
         }
     }
 
@@ -291,6 +291,9 @@ struct SettingsView: View {
         do {
             try backup.restore(into: context, logos: state.logos)
             if let since = backup.trackingSince { state.extendTracking(to: since) }
+            state.adopt(backup.settings)
+            offsets = Set(reminderOffsets())
+            budgetText = state.budget.map { priceInput($0.amount, currency: $0.currency) } ?? ""
             state.save(context)
         } catch {
             context.rollback()

@@ -77,6 +77,13 @@ struct AutoBackup {
     static let kept = 7
     let folder: URL
 
+    /// Newest first.
+    func files() -> [URL] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return names.filter { $0.hasPrefix("auto-") && $0.hasSuffix(".json") }
+            .sorted(by: >).map { folder.appending(path: $0) }
+    }
+
     @MainActor func run(_ context: ModelContext, trackingSince: Date, logos: LogoStore?, today: Date = Date()) throws {
         let file = folder.appending(path: "auto-\(dayKey(today, calendar: appCalendar)).json")
         guard !FileManager.default.fileExists(atPath: file.path) else { return }

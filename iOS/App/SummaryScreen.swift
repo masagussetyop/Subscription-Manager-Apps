@@ -268,7 +268,7 @@ struct SummaryScreen: View {
     }
 
     private func stop(_ record: SubscriptionRecord) {
-        record.statusRaw = SubStatus.cancelled.rawValue
+        record.setStatus(.cancelled)
         state.save(context)
     }
 

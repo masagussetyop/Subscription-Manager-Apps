@@ -18,6 +18,7 @@ struct PhoneApp: App {
             let context = opened.mainContext
             // Set before launch ends, so a press that starts the app is not lost.
             state.scheduler.onPaid = { [unowned state] in state.markPaid($0, context) }
+            state.rates.onChange = { [unowned state] in state.reschedule(context) }
             container = opened
         } catch {
             problem = error.localizedDescription

@@ -142,7 +142,7 @@ struct CheckRow: View {
     }
 
     private func stop() {
-        record.statusRaw = SubStatus.cancelled.rawValue
+        record.setStatus(.cancelled)
         state.save(context)
     }
 }

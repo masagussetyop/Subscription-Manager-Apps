@@ -40,6 +40,9 @@ struct Backup: Codable {
         var type: String?
         var paymentCount: Int?
         var owner: String?
+        var pausedOn: String?
+        var pauses: [String]?
+        var oldPrices: [String]?
     }
 
     struct NewerVersion: LocalizedError {
@@ -52,14 +55,18 @@ struct Backup: Codable {
     var subscriptions: [Subscription]
     /// Pictures the user chose, by logo name.
     var logos: [String: Data]?
+    var settings: BackupSettings?
 
-    @MainActor static func make(_ context: ModelContext, trackingSince: Date, logos: LogoStore? = nil) throws -> Data {
+    @MainActor static func make(_ context: ModelContext, trackingSince: Date, logos: LogoStore? = nil,
+                                defaults: UserDefaults = .standard) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return try encoder.encode(Backup(trackingSince: trackingSince,
-                                         methods: context.fetch(FetchDescriptor<PaymentMethodRecord>()),
-                                         subscriptions: context.fetch(FetchDescriptor<SubscriptionRecord>()),
-                                         logos: logos))
+        var backup = try Backup(trackingSince: trackingSince,
+                                methods: context.fetch(FetchDescriptor<PaymentMethodRecord>()),
+                                subscriptions: context.fetch(FetchDescriptor<SubscriptionRecord>()),
+                                logos: logos)
+        backup.settings = BackupSettings(defaults)
+        return try encoder.encode(backup)
     }
 
     static func read(_ data: Data) throws -> Backup {
@@ -71,6 +78,18 @@ struct Backup: Codable {
     /// Entries are matched by id, and methods also by name, so restoring twice changes nothing.
     @MainActor func restore(into context: ModelContext, logos store: LogoStore? = nil, overwrite: Bool = true) throws {
         let existingMethods = try context.fetch(FetchDescriptor<PaymentMethodRecord>())
+        let existing = try context.fetch(FetchDescriptor<SubscriptionRecord>())
+        // Ticks made here since the backup was taken. Restoring keeps them, and the balance they came out of.
+        var newer: [UUID: Set<String>] = [:]
+        var spentFrom: Set<UUID> = []
+        for sub in subscriptions where overwrite {
+            guard let record = existing.first(where: { $0.id == sub.id }) else { continue }
+            let days = Set(record.paidDays).subtracting(sub.paidDays)
+            if !days.isEmpty {
+                newer[sub.id] = days
+                if let method = record.method { spentFrom.insert(method.id) }
+            }
+        }
         var restored: [UUID: PaymentMethodRecord] = [:]
         for method in methods {
             let found = existingMethods.first { $0.id == method.id }
@@ -85,12 +104,13 @@ struct Backup: Codable {
             if let data = logos?[methodLogoKey(method.id)] { try store?.choose(data, for: methodLogoKey(record.id)) }
             record.name = method.name
             record.kindRaw = method.kind
-            record.balance = method.balance
-            record.balanceCurrency = method.balanceCurrency ?? "IDR"
+            if !spentFrom.contains(record.id) {
+                record.balance = method.balance
+                record.balanceCurrency = method.balanceCurrency ?? "IDR"
+            }
             record.networkRaw = method.network ?? ""
         }
 
-        let existing = try context.fetch(FetchDescriptor<SubscriptionRecord>())
         for sub in subscriptions {
             let found = existing.first { $0.id == sub.id }
             if found != nil && !overwrite { continue }
@@ -108,21 +128,31 @@ struct Backup: Codable {
             record.idrEstimate = sub.idrEstimate
             record.cycleMonths = sub.cycleMonths
             record.anchor = sub.anchor
-            record.method = sub.methodID.flatMap { id in restored[id] ?? existingMethods.first { $0.id == id } }
             record.category = sub.category
             record.statusRaw = sub.status
             record.trialEnd = sub.trialEnd
             record.notes = sub.notes
             record.cancelURL = sub.cancelURL
-            record.paidDays = sub.paidDays
+            let kept = newer[sub.id] ?? []
+            let keptAmounts = record.paidAmounts.filter { entry in kept.contains { entry.hasPrefix($0 + "=") } }
+            // A kept balance goes with what was taken from it here, not in the backup.
+            if !(record.method.map { spentFrom.contains($0.id) } ?? false) { record.deducted = sub.deducted ?? [] }
+            record.paidDays = sub.paidDays + kept.sorted()
             record.createdAt = sub.createdAt
-            record.deducted = sub.deducted ?? []
-            record.paidAmounts = sub.paidAmounts ?? []
-            record.checkedAt = sub.checkedAt
+            record.paidAmounts = (sub.paidAmounts ?? []) + keptAmounts
+            record.method = sub.methodID.flatMap { id in restored[id] ?? existingMethods.first { $0.id == id } }
+            record.checkedAt = [record.checkedAt, sub.checkedAt].compactMap { $0 }.max()
+            record.pausedOn = sub.pausedOn ?? ""
+            record.pauses = sub.pauses ?? []
+            record.oldPrices = sub.oldPrices ?? []
             record.account = sub.account ?? ""
             record.membersData = sub.membersData
             record.ownerName = sub.owner ?? ""
-            record.memberPayments = sub.memberPayments ?? []
+            let paidBefore = sub.memberPayments ?? []
+            let keys = Set(paidBefore.compactMap { $0.split(separator: "=").first })
+            record.memberPayments = paidBefore + record.memberPayments.filter { entry in
+                entry.split(separator: "=").first.map { !keys.contains($0) } ?? false
+            }
             record.typeRaw = sub.type ?? PaymentType.recurring.rawValue
             record.paymentCount = sub.paymentCount ?? 0
         }
@@ -140,7 +170,7 @@ extension Backup {
             Subscription(id: record.id, name: record.name, price: record.price, currency: record.currency, idrEstimate: record.idrEstimate,
                          cycleMonths: record.cycleMonths, anchor: record.anchor, methodID: record.method?.id, category: record.category,
                          status: record.statusRaw, trialEnd: record.trialEnd, notes: record.notes, cancelURL: record.cancelURL,
-                         paidDays: record.paidDays, createdAt: record.createdAt, deducted: record.deducted, paidAmounts: record.paidAmounts, checkedAt: record.checkedAt, account: record.account, membersData: record.membersData, memberPayments: record.memberPayments, type: record.typeRaw, paymentCount: record.paymentCount, owner: record.ownerName)
+                         paidDays: record.paidDays, createdAt: record.createdAt, deducted: record.deducted, paidAmounts: record.paidAmounts, checkedAt: record.checkedAt, account: record.account, membersData: record.membersData, memberPayments: record.memberPayments, type: record.typeRaw, paymentCount: record.paymentCount, owner: record.ownerName, pausedOn: record.pausedOn, pauses: record.pauses, oldPrices: record.oldPrices)
         }
         let keys = methods.map { methodLogoKey($0.id) } + subscriptions.map(\.name)
         let chosen = keys.compactMap { key in logos?.chosenData(key).map { (key, $0) } }

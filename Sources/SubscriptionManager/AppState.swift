@@ -115,6 +115,18 @@ enum AppSection: String, CaseIterable, Identifiable {
 
     func t(_ indonesian: String, _ english: String) -> String { language.pick(indonesian, english) }
 
+    /// Settings from a restored backup, applied to what is on screen.
+    func adopt(_ settings: BackupSettings?) {
+        guard let settings else { return }
+        let defaults = UserDefaults.standard
+        settings.write(to: defaults)
+        language = Language(rawValue: settings.language ?? "") ?? language
+        currency = settings.currency ?? currency
+        if let text = settings.budget, let amount = Decimal(string: text, locale: Locale(identifier: "en_US_POSIX")) {
+            budget = Money(amount: amount, currency: settings.budgetCurrency ?? "IDR")
+        }
+    }
+
     /// Every write goes through here so reminders never drift from the data.
     /// False when nothing was written; `errorMessage` then says why.
     @discardableResult

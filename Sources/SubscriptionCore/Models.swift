@@ -43,6 +43,28 @@ public struct PaymentMethodInfo: Hashable, Sendable {
     }
 }
 
+/// Days a subscription was paused or stopped: from `from` up to, not including, `to`. Both are `dayKey` strings.
+public struct Pause: Hashable, Sendable {
+    public var from: String
+    public var to: String
+
+    public init(from: String, to: String) {
+        self.from = from
+        self.to = to
+    }
+}
+
+/// What was billed for days before `until`.
+public struct OldPrice: Hashable, Sendable {
+    public var until: String
+    public var money: Money
+
+    public init(until: String, money: Money) {
+        self.until = until
+        self.money = money
+    }
+}
+
 public struct SubscriptionInfo: Hashable, Sendable {
     public var id: UUID
     public var name: String
@@ -61,6 +83,10 @@ public struct SubscriptionInfo: Hashable, Sendable {
     public var paidDays: Set<String> = []
     /// What each ticked day was billed, so a later price change does not rewrite history.
     public var paidAmounts: [String: Money] = [:]
+    /// Nothing unpaid from these days is owed.
+    public var pauses: [Pause] = []
+    /// Earlier prices, so a price change does not rewrite what is still unpaid.
+    public var oldPrices: [OldPrice] = []
     /// When it was added here; nil for records older than overdue tracking.
     public var trackedFrom: Date?
     /// When it was last confirmed as still in use.

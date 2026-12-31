@@ -70,6 +70,12 @@ import SubscriptionCore
     var paidAmounts: [String] = []
     var createdAt: Date?
     var checkedAt: Date?
+    /// The day it was paused or stopped, while it still is.
+    var pausedOn: String = ""
+    /// "from|to" days that were paused.
+    var pauses: [String] = []
+    /// "until=amount currency" for earlier prices.
+    var oldPrices: [String] = []
 
     init() { createdAt = Date() }
 
@@ -85,6 +91,15 @@ import SubscriptionCore
             let parts = entry.split(whereSeparator: { $0 == "=" || $0 == " " }).map(String.init)
             guard parts.count == 3, let amount = Decimal(string: parts[1], locale: Locale(identifier: "en_US_POSIX")) else { continue }
             info.paidAmounts[parts[0]] = Money(amount: amount, currency: parts[2])
+        }
+        info.pauses = pauses.compactMap { entry in
+            let parts = entry.split(separator: "|").map(String.init)
+            return parts.count == 2 ? Pause(from: parts[0], to: parts[1]) : nil
+        }
+        info.oldPrices = oldPrices.compactMap { entry in
+            let parts = entry.split(whereSeparator: { $0 == "=" || $0 == " " }).map(String.init)
+            guard parts.count == 3, let amount = Decimal(string: parts[1], locale: Locale(identifier: "en_US_POSIX")) else { return nil }
+            return OldPrice(until: parts[0], money: Money(amount: amount, currency: parts[2]))
         }
         info.trackedFrom = createdAt
         info.checkedAt = checkedAt
@@ -107,12 +122,12 @@ import SubscriptionCore
         if paid { paidDays.append(key) }
         if paid != wasPaid {
             paidAmounts.removeAll { $0.hasPrefix(key + "=") }
-            let money = effectiveMoney(info)
+            let money = billed(info, on: key)
             if paid { paidAmounts.append("\(key)=\(money.amount) \(money.currency)") }
         }
         guard paid != wasPaid, let method, let balance = method.balance else { return }
         if paid {
-            guard let value = convert(effectiveMoney(info), to: method.balanceCurrency, rates: rates)?.amount else { return }
+            guard let value = convert(billed(info, on: key), to: method.balanceCurrency, rates: rates)?.amount else { return }
             method.balance = balance - value
             deducted.append("\(key)=\(value)")
         } else if let entry = deducted.first(where: { $0.hasPrefix(key + "=") }),
@@ -167,7 +182,51 @@ import SubscriptionCore
         if paid { memberPayments.append("\(key)=\(dayKey(date, calendar: appCalendar))") }
     }
 
-    func apply(_ info: SubscriptionInfo, method: PaymentMethodRecord?) {
+    /// Pausing or stopping is remembered, so resuming does not ask for the days in between.
+    func setStatus(_ new: SubStatus, today: Date = Date()) {
+        let stopped: [SubStatus] = [.paused, .cancelled]
+        let wasStopped = stopped.contains(SubStatus(rawValue: statusRaw) ?? .active)
+        let day = dayKey(today, calendar: appCalendar)
+        if stopped.contains(new), !wasStopped { pausedOn = day }
+        if wasStopped, !stopped.contains(new) {
+            // Paused before the day was kept: only what was ticked is known to have been billed.
+            let from = pausedOn.isEmpty ? paidDays.max() ?? "0000-00-00" : pausedOn
+            if from < day { pauses.append("\(from)|\(day)") }
+            pausedOn = ""
+        }
+        statusRaw = new.rawValue
+    }
+
+    /// Ticks, amounts and member payments are filed by billing day, so they move with it.
+    private func moveTicks() {
+        let members = memberPayments.compactMap { $0.split(separator: "=").first?.split(separator: "|").last.map(String.init) }
+        let moves = movedDays(Set(paidDays).union(members), to: info, calendar: appCalendar)
+        guard !moves.isEmpty else { return }
+        func moved(_ entry: String) -> String {
+            let parts = entry.split(separator: "=", maxSplits: 1).map(String.init)
+            guard parts.count == 2, let day = moves[parts[0]] else { return entry }
+            return day + "=" + parts[1]
+        }
+        paidDays = paidDays.map { moves[$0] ?? $0 }
+        paidAmounts = paidAmounts.map(moved)
+        deducted = deducted.map(moved)
+        memberPayments = memberPayments.map { entry in
+            let parts = entry.split(separator: "=").map(String.init)
+            let key = parts.first?.split(separator: "|").map(String.init) ?? []
+            guard parts.count == 2, key.count == 2, let day = moves[key[1]] else { return entry }
+            return "\(key[0])|\(day)=\(parts[1])"
+        }
+    }
+
+    func apply(_ info: SubscriptionInfo, method: PaymentMethodRecord?, keepOldPrice: Bool = false, today: Date = Date()) {
+        let before = name.isEmpty ? nil : self.info
+        if keepOldPrice, let before {
+            let money = effectiveMoney(before), until = dayKey(today, calendar: appCalendar)
+            // A second change on one day keeps the price from before the first.
+            if money != effectiveMoney(info), !oldPrices.contains(where: { $0.hasPrefix(until + "=") }) {
+                oldPrices.append("\(until)=\(money.amount) \(money.currency)")
+            }
+        }
         name = info.name
         account = info.account
         typeRaw = info.type.rawValue
@@ -186,10 +245,13 @@ import SubscriptionCore
         if self.method?.id != method?.id { deducted = [] }
         self.method = method
         category = info.category
-        statusRaw = info.status.rawValue
+        setStatus(info.status, today: today)
         trialEnd = info.trialEnd.map { storedDay($0, calendar: appCalendar) }
         notes = info.notes
         cancelURL = info.cancelURL
+        if let before, before.cycle != info.cycle || !appCalendar.isDate(before.anchor, inSameDayAs: info.anchor) {
+            moveTicks()
+        }
     }
 }
 

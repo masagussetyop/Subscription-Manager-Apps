@@ -24,6 +24,7 @@ struct SubscriptionManagerApp: App {
         state.scheduler.onPaid = { [unowned state] in state.markPaid($0, main) }
         state.reschedule(main)
         state.autoBackup(main)
+        state.rates.onChange = { [unowned state] in state.reschedule(main) }
         _state = State(initialValue: state)
         Task { await state.rates.refresh() }
         let context = container.mainContext

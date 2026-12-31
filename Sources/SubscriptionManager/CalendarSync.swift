@@ -80,11 +80,13 @@ struct CalendarDestination: Identifiable, Hashable {
                 problem = language.pick("Kalender tujuan tidak ditemukan. Pilih lagi.", "That calendar is gone. Choose again.")
                 return
             }
-            let signature = target.calendarIdentifier + events.map { "\($0.date.timeIntervalSince1970)\($0.title)" }.joined()
+            let keys = Set(events.map(\.key))
+            let mine = written.union(keys)
+            let signature = target.calendarIdentifier + events.map { "\($0.key)\($0.title)" }.joined()
             let wanted = events.count
             guard signature != UserDefaults.standard.string(forKey: "calendarSignature")
-                    || ownEvents(in: target).count != wanted else { return finished(wanted) }
-            for event in ownEvents(in: target) { try store.remove(event, span: .thisEvent, commit: false) }
+                    || ownEvents(in: target, keys: mine).count != wanted else { return finished(wanted) }
+            for event in ownEvents(in: target, keys: mine) { try store.remove(event, span: .thisEvent, commit: false) }
             for item in events {
                 let event = EKEvent(eventStore: store)
                 event.calendar = target
@@ -97,11 +99,18 @@ struct CalendarDestination: Identifiable, Hashable {
             }
             try store.commit()
             UserDefaults.standard.set(signature, forKey: "calendarSignature")
+            written = keys
             finished(wanted)
         } catch {
             store.reset()
             problem = error.localizedDescription
         }
+    }
+
+    /// The charges this device has put in the calendar, so that only those are taken out again.
+    private var written: Set<String> {
+        get { Set(UserDefaults.standard.stringArray(forKey: "calendarWritten") ?? []) }
+        set { UserDefaults.standard.set(newValue.sorted(), forKey: "calendarWritten") }
     }
 
     private func finished(_ count: Int) {
@@ -124,7 +133,7 @@ struct CalendarDestination: Identifiable, Hashable {
         guard allowed, previous.hasPrefix("calendar:"),
               let calendar = store.calendar(withIdentifier: String(previous.dropFirst(9))) else { return }
         do {
-            for event in ownEvents(in: calendar) { try store.remove(event, span: .thisEvent, commit: false) }
+            for event in ownEvents(in: calendar, keys: written) { try store.remove(event, span: .thisEvent, commit: false) }
             try store.commit()
         } catch {
             store.reset()
@@ -147,11 +156,11 @@ struct CalendarDestination: Identifiable, Hashable {
         return calendar
     }
 
-    private func ownEvents(in calendar: EKCalendar) -> [EKEvent] {
+    private func ownEvents(in calendar: EKCalendar, keys: Set<String>) -> [EKEvent] {
         let month = appCalendar.dateInterval(of: .month, for: Date())?.start ?? Date()
         let end = appCalendar.date(byAdding: .month, value: 14, to: month) ?? month
         return store.events(matching: store.predicateForEvents(withStart: month, end: end, calendars: [calendar]))
-            .filter { $0.notes?.contains(calendarEventMark) == true && $0.startDate >= month }
+            .filter { ownsEvent(notes: $0.notes ?? "", keys: keys) && $0.startDate >= month }
     }
 }
 

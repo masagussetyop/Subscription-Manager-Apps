@@ -23,6 +23,43 @@ public struct MethodNeed: Hashable, Sendable {
     public var names: [String]
 }
 
+extension SubscriptionInfo {
+    /// False for an unticked day inside a pause.
+    func owes(_ day: String) -> Bool {
+        paidDays.contains(day) || !pauses.contains { day >= $0.from && day < $0.to }
+    }
+}
+
+/// Where ticks go when the billing day changes: to the new charge in the same month, or the nearest one for weekly.
+/// A tick with no such charge stays where it is.
+public func movedDays(_ days: Set<String>, to sub: SubscriptionInfo, calendar: Calendar) -> [String: String] {
+    var probe = sub
+    probe.status = .active
+    probe.pauses = []
+    var taken = days
+    var moves: [String: String] = [:]
+    for day in days.sorted() {
+        let parts = day.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3,
+              let date = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])),
+              let from = calendar.date(byAdding: .day, value: -31, to: date),
+              let through = calendar.date(byAdding: .day, value: 31, to: date) else { continue }
+        let nearby = charges(for: [probe], from: from, through: through, calendar: calendar).map(\.date)
+        let match: Date? = if probe.cycle == .weekly {
+            nearby.filter { abs(calendar.dateComponents([.day], from: date, to: $0).day ?? 99) <= 3 }
+                .min { abs($0.timeIntervalSince(date)) < abs($1.timeIntervalSince(date)) }
+        } else {
+            nearby.first { calendar.isDate($0, equalTo: date, toGranularity: .month) }
+        }
+        guard let match else { continue }
+        let target = dayKey(match, calendar: calendar)
+        guard target != day, !taken.contains(target) else { continue }
+        taken.insert(target)
+        moves[day] = target
+    }
+    return moves
+}
+
 /// Every charge between the two days, inclusive, ordered by date then name.
 public func charges(for subs: [SubscriptionInfo], from: Date, through: Date, calendar: Calendar) -> [Charge] {
     let end = calendar.startOfDay(for: through)
@@ -30,7 +67,8 @@ public func charges(for subs: [SubscriptionInfo], from: Date, through: Date, cal
     for sub in subs {
         var cursor = calendar.startOfDay(for: from)
         while let date = nextChargeDate(for: sub, onOrAfter: cursor, calendar: calendar), date <= end {
-            result.append(Charge(sub: sub, date: date, money: effectiveMoney(sub)))
+            let day = dayKey(date, calendar: calendar)
+            if sub.owes(day) { result.append(Charge(sub: sub, date: date, money: billed(sub, on: day))) }
             guard let following = calendar.date(byAdding: .day, value: 1, to: date) else { break }
             cursor = following
         }

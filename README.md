@@ -71,7 +71,7 @@ A macOS menu bar app, with an iPhone companion, that tracks your subscriptions, 
 
 - Undo a deletion, or restore it from **Recently deleted** for 30 days.
 - An automatic backup once a day. The last 7 are kept.
-- Back up and restore everything as one JSON file, your own logos included.
+- Back up and restore everything as one JSON file, settings and your own logos included.
 - CSV import and export.
 - Optional one-way sync to a calendar (iCloud, Google, Outlook).
 - Indonesian and English.

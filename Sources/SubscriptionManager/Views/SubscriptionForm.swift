@@ -16,6 +16,7 @@ struct SubscriptionForm: View {
     @State private var newMethod = ""
     @State private var typingCategory = false
     @State private var failure: String?
+    @State private var keepOldPrice = true
     @State private var logoFailure: String?
     @State private var service: String
 
@@ -154,6 +155,12 @@ struct SubscriptionForm: View {
                 if let note = duplicateNote {
                     Label(note, systemImage: "doc.on.doc").font(.callout).foregroundStyle(.orange)
                 }
+                if priceChanged {
+                    Toggle(isOn: $keepOldPrice) {
+                        Text(state.t("Tagihan lama tetap harga lama", "Keep the old price for earlier charges"))
+                        Text(state.t("Matikan kalau hanya membetulkan salah ketik.", "Turn off if you are only fixing a typo."))
+                    }
+                }
                 Picker(state.t("Mata uang", "Currency"), selection: $draft.currency) {
                     ForEach(currencies, id: \.self) { Text($0) }
                 }
@@ -234,6 +241,11 @@ struct SubscriptionForm: View {
         .formStyle(.grouped)
     }
 
+    private var priceChanged: Bool {
+        guard let record, let info = draft.build() else { return false }
+        return effectiveMoney(info) != effectiveMoney(record.info)
+    }
+
     /// Said while adding or editing, so a second account is noticed and labelled.
     private var duplicateNote: String? {
         let others = sameService(as: draft.name, in: subscriptions.map(\.info), excluding: record?.info.id)
@@ -284,7 +296,7 @@ struct SubscriptionForm: View {
         }
         let target = record ?? SubscriptionRecord()
         if record == nil { context.insert(target) }
-        target.apply(info, method: method)
+        target.apply(info, method: method, keepOldPrice: keepOldPrice)
         if state.save(context) { return dismiss() }
         // Stay open with what was typed, and undo the half-made records so a retry does not double them.
         context.rollback()
