@@ -144,11 +144,11 @@ struct SubscriptionForm: View {
                     }
                 }
                 if draft.status == .trial {
-                    DatePicker(state.t("Trial berakhir", "Trial ends"), selection: $draft.trialEnd, displayedComponents: .date)
+                    DateField(title: state.t("Trial berakhir", "Trial ends"), date: $draft.trialEnd)
                 } else {
-                    DatePicker(draft.type == .oneTime ? state.t("Tanggal bayar", "Payment date")
-                               : draft.type == .fixed ? state.t("Pembayaran pertama", "First payment")
-                               : state.t("Tanggal tagih", "Billing date"), selection: $draft.anchor, displayedComponents: .date)
+                    DateField(title: draft.type == .oneTime ? state.t("Tanggal bayar", "Payment date")
+                              : draft.type == .fixed ? state.t("Pembayaran pertama", "First payment")
+                              : state.t("Tanggal tagih", "Billing date"), date: $draft.anchor)
                 }
                 Picker(state.t("Metode bayar", "Payment method"), selection: $methodID) {
                     Text(state.t("Tanpa metode", "No method")).tag(UUID?.none)
