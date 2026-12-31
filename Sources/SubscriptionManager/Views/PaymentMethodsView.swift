@@ -33,11 +33,7 @@ struct PaymentMethodsView: View {
             .confirmationDialog(state.t("Hapus", "Delete") + " \(deleting?.name ?? "")?", isPresented: Binding(
                 get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
                 Button(state.t("Hapus", "Delete"), role: .destructive) {
-                    if let deleting {
-                        let key = methodLogoKey(deleting.id)
-                        context.delete(deleting)
-                        if state.save(context) { state.logos.forget(key) }
-                    }
+                    if let deleting { state.delete(methods: [deleting], context) }
                     deleting = nil
                 }
                 Button(state.t("Batal", "Cancel"), role: .cancel) { deleting = nil }
@@ -51,8 +47,8 @@ struct PaymentMethodsView: View {
                 Button(state.t("Batal", "Cancel"), role: .cancel) {}
             } message: {
                 Text(picked.map(\.name).joined(separator: ", ") + "\n"
-                     + state.t("Langganan yang memakainya tetap ada sebagai \"Tanpa metode\". Tidak bisa dibatalkan.",
-                               "Subscriptions using them are kept as \"No method\". This cannot be undone."))
+                     + state.t("Langganan yang memakainya tetap ada sebagai \"Tanpa metode\". Bisa dipulihkan 30 hari lewat Pengaturan > Baru dihapus.",
+                               "Subscriptions using them are kept as \"No method\". Can be restored for 30 days from Settings > Recently deleted."))
             }
     }
 
@@ -64,9 +60,7 @@ struct PaymentMethodsView: View {
     }
 
     private func deletePicked() {
-        let keys = picked.map { methodLogoKey($0.id) }
-        picked.forEach(context.delete)
-        if state.save(context) { keys.forEach(state.logos.forget) }
+        state.delete(methods: picked, context)
         stopSelecting()
     }
 

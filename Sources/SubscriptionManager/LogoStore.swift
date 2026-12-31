@@ -40,6 +40,9 @@ func methodLogoKey(_ id: UUID) -> String { "method-\(id.uuidString)" }
         return FileManager.default.fileExists(atPath: chosenFile(logoSlug(name)).path)
     }
 
+    /// The picture the user chose, for backups.
+    func chosenData(_ name: String) -> Data? { try? Data(contentsOf: chosenFile(logoSlug(name))) }
+
     struct NotAnImage: LocalizedError {
         var errorDescription: String? { "Bukan file gambar. / Not an image file." }
     }

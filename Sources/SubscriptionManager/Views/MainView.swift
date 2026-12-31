@@ -37,6 +37,7 @@ struct MainView: View {
                 }
                 }
                 .navigationTitle(state.section.title(state.language))
+                .overlay(alignment: .bottom) { UndoBar() }
             }
         }
         .sheet(isPresented: $state.addingNew, onDismiss: { state.newDate = nil }) {

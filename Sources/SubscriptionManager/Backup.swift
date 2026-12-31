@@ -50,20 +50,16 @@ struct Backup: Codable {
     var trackingSince: Date?
     var methods: [Method]
     var subscriptions: [Subscription]
+    /// Pictures the user chose, by logo name.
+    var logos: [String: Data]?
 
-    @MainActor static func make(_ context: ModelContext, trackingSince: Date) throws -> Data {
-        let methods = try context.fetch(FetchDescriptor<PaymentMethodRecord>()).map {
-            Method(id: $0.id, name: $0.name, kind: $0.kindRaw, balance: $0.balance, balanceCurrency: $0.balanceCurrency, network: $0.networkRaw)
-        }
-        let subscriptions = try context.fetch(FetchDescriptor<SubscriptionRecord>()).map {
-            Subscription(id: $0.id, name: $0.name, price: $0.price, currency: $0.currency, idrEstimate: $0.idrEstimate,
-                         cycleMonths: $0.cycleMonths, anchor: $0.anchor, methodID: $0.method?.id, category: $0.category,
-                         status: $0.statusRaw, trialEnd: $0.trialEnd, notes: $0.notes, cancelURL: $0.cancelURL,
-                         paidDays: $0.paidDays, createdAt: $0.createdAt, deducted: $0.deducted, paidAmounts: $0.paidAmounts, checkedAt: $0.checkedAt, account: $0.account, membersData: $0.membersData, memberPayments: $0.memberPayments, type: $0.typeRaw, paymentCount: $0.paymentCount, owner: $0.ownerName)
-        }
+    @MainActor static func make(_ context: ModelContext, trackingSince: Date, logos: LogoStore? = nil) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return try encoder.encode(Backup(trackingSince: trackingSince, methods: methods, subscriptions: subscriptions))
+        return try encoder.encode(Backup(trackingSince: trackingSince,
+                                         methods: context.fetch(FetchDescriptor<PaymentMethodRecord>()),
+                                         subscriptions: context.fetch(FetchDescriptor<SubscriptionRecord>()),
+                                         logos: logos))
     }
 
     static func read(_ data: Data) throws -> Backup {
@@ -73,7 +69,7 @@ struct Backup: Codable {
     }
 
     /// Entries are matched by id, and methods also by name, so restoring twice changes nothing.
-    @MainActor func restore(into context: ModelContext) throws {
+    @MainActor func restore(into context: ModelContext, logos store: LogoStore? = nil, overwrite: Bool = true) throws {
         let existingMethods = try context.fetch(FetchDescriptor<PaymentMethodRecord>())
         var restored: [UUID: PaymentMethodRecord] = [:]
         for method in methods {
@@ -84,17 +80,23 @@ struct Backup: Codable {
                 record.id = method.id
                 context.insert(record)
             }
+            restored[method.id] = record
+            guard found == nil || overwrite else { continue }
+            if let data = logos?[methodLogoKey(method.id)] { try store?.choose(data, for: methodLogoKey(record.id)) }
             record.name = method.name
             record.kindRaw = method.kind
             record.balance = method.balance
             record.balanceCurrency = method.balanceCurrency ?? "IDR"
             record.networkRaw = method.network ?? ""
-            restored[method.id] = record
         }
 
         let existing = try context.fetch(FetchDescriptor<SubscriptionRecord>())
         for sub in subscriptions {
             let found = existing.first { $0.id == sub.id }
+            if found != nil && !overwrite { continue }
+            if let data = logos?[sub.name], overwrite || store?.hasChosen(sub.name) == false {
+                try store?.choose(data, for: sub.name)
+            }
             let record = found ?? SubscriptionRecord()
             if found == nil {
                 record.id = sub.id
@@ -106,7 +108,7 @@ struct Backup: Codable {
             record.idrEstimate = sub.idrEstimate
             record.cycleMonths = sub.cycleMonths
             record.anchor = sub.anchor
-            record.method = sub.methodID.flatMap { restored[$0] }
+            record.method = sub.methodID.flatMap { id in restored[id] ?? existingMethods.first { $0.id == id } }
             record.category = sub.category
             record.statusRaw = sub.status
             record.trialEnd = sub.trialEnd
@@ -125,5 +127,23 @@ struct Backup: Codable {
             record.paymentCount = sub.paymentCount ?? 0
         }
         try context.save()
+    }
+}
+
+extension Backup {
+    @MainActor init(trackingSince: Date? = nil, methods: [PaymentMethodRecord], subscriptions: [SubscriptionRecord], logos: LogoStore?) {
+        self.trackingSince = trackingSince
+        self.methods = methods.map { record in
+            Method(id: record.id, name: record.name, kind: record.kindRaw, balance: record.balance, balanceCurrency: record.balanceCurrency, network: record.networkRaw)
+        }
+        self.subscriptions = subscriptions.map { record in
+            Subscription(id: record.id, name: record.name, price: record.price, currency: record.currency, idrEstimate: record.idrEstimate,
+                         cycleMonths: record.cycleMonths, anchor: record.anchor, methodID: record.method?.id, category: record.category,
+                         status: record.statusRaw, trialEnd: record.trialEnd, notes: record.notes, cancelURL: record.cancelURL,
+                         paidDays: record.paidDays, createdAt: record.createdAt, deducted: record.deducted, paidAmounts: record.paidAmounts, checkedAt: record.checkedAt, account: record.account, membersData: record.membersData, memberPayments: record.memberPayments, type: record.typeRaw, paymentCount: record.paymentCount, owner: record.ownerName)
+        }
+        let keys = methods.map { methodLogoKey($0.id) } + subscriptions.map(\.name)
+        let chosen = keys.compactMap { key in logos?.chosenData(key).map { (key, $0) } }
+        self.logos = Dictionary(chosen, uniquingKeysWith: { first, _ in first })
     }
 }

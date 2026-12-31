@@ -15,6 +15,9 @@ struct ReleaseNote {
 
 let releaseNotes = [
     ReleaseNote(date: "2026-12-31", features: [
+        .init(id: "Yang dihapus bisa diurungkan, atau dipulihkan 30 hari dari Baru dihapus.", en: "Undo a deletion, or restore it for 30 days from Recently deleted."),
+        .init(id: "Backup otomatis harian, 7 terakhir disimpan.", en: "A daily automatic backup; the last 7 are kept."),
+        .init(id: "Logo pilihan sendiri ikut masuk backup.", en: "Your own logos are included in backups."),
         .init(id: "Hapus banyak langganan atau metode pembayaran sekaligus.", en: "Delete several subscriptions or payment methods at once."),
         .init(id: "Pilihan bentuk grafik dan rentang 6 atau 12 bulan di Riwayat.", en: "Chart styles and a 6 or 12 month range in History."),
         .init(id: "Sapaan dengan nama panggilan, tanggal, dan jam di Ringkasan.", en: "A greeting with your nickname, the date and time in Summary."),

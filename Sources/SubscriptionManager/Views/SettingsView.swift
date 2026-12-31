@@ -17,6 +17,7 @@ struct SettingsView: View {
     @State private var atLogin = SMAppService.mainApp.status == .enabled
     @State private var choosingFile = false
     @State private var showingNews = false
+    @State private var showingTrash = false
     @State private var imported: CSVFile?
     @State private var restoring: Backup?
 
@@ -143,6 +144,18 @@ struct SettingsView: View {
                                  state.t("Menambah dan memperbarui, tidak menghapus.", "Adds and updates, never deletes."))
                 }
                 LabeledContent {
+                    Button(state.t("Buka folder", "Open folder"), action: openBackupFolder)
+                } label: {
+                    SettingLabel("clock.badge.checkmark.fill", .teal, state.t("Backup otomatis", "Automatic backups"),
+                                 state.t("Sekali sehari, 7 terakhir disimpan di Mac ini.", "Once a day; the last 7 are kept on this Mac."))
+                }
+                LabeledContent {
+                    Button(state.t("Lihat", "View")) { showingTrash = true }
+                } label: {
+                    SettingLabel("trash.fill", .red, state.t("Baru dihapus", "Recently deleted"),
+                                 state.t("Bisa dipulihkan selama 30 hari.", "Can be restored for 30 days."))
+                }
+                LabeledContent {
                     Button(state.t("Impor…", "Import…")) { choosingFile = true }
                 } label: {
                     SettingLabel("square.and.arrow.down.fill", .green, state.t("Impor CSV", "Import CSV"),
@@ -189,6 +202,7 @@ struct SettingsView: View {
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.commaSeparatedText, .plainText], onCompletion: load)
         .sheet(item: $imported) { ImportView(rows: $0.rows) }
         .sheet(isPresented: $showingNews) { WhatsNewView() }
+        .sheet(isPresented: $showingTrash) { TrashView() }
         .alert(state.t("Pulihkan backup ini?", "Restore this backup?"), isPresented: Binding(
             get: { restoring != nil }, set: { if !$0 { restoring = nil } }), presenting: restoring) { backup in
             Button(state.t("Pulihkan", "Restore")) { restore(backup) }
@@ -238,13 +252,24 @@ struct SettingsView: View {
         }
     }
 
+    private func openBackupFolder() {
+        state.autoBackup(context)
+        let folder = dataFolder.appending(path: "backups")
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            NSWorkspace.shared.open(folder)
+        } catch {
+            state.errorMessage = state.t("Gagal membuka folder", "Could not open the folder") + ": \(error.localizedDescription)"
+        }
+    }
+
     private func saveBackup() {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.json]
         panel.nameFieldStringValue = "langganan-backup-\(dayKey(Date(), calendar: appCalendar)).json"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
-            try Backup.make(context, trackingSince: state.trackingSince).write(to: url, options: .atomic)
+            try Backup.make(context, trackingSince: state.trackingSince, logos: state.logos).write(to: url, options: .atomic)
         } catch {
             state.errorMessage = state.t("Gagal menyimpan backup", "Could not save the backup") + ": \(error.localizedDescription)"
         }
@@ -264,7 +289,7 @@ struct SettingsView: View {
 
     private func restore(_ backup: Backup) {
         do {
-            try backup.restore(into: context)
+            try backup.restore(into: context, logos: state.logos)
             if let since = backup.trackingSince { state.extendTracking(to: since) }
             state.save(context)
         } catch {

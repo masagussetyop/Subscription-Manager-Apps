@@ -48,6 +48,9 @@ enum AppSection: String, CaseIterable, Identifiable {
     let logos = LogoStore()
     let rates = RateStore()
     let calendarSync = CalendarSync()
+    let trash = Trash(folder: dataFolder.appending(path: "trash"))
+    /// The deletion that can still be undone from the bar.
+    var lastDeleted: Trash.Entry?
     /// Totals are shown in this currency, and new subscriptions start with it.
     var currency = UserDefaults.standard.string(forKey: "currency") ?? "IDR" {
         didSet { UserDefaults.standard.set(currency, forKey: "currency") }
@@ -126,6 +129,49 @@ enum AppSection: String, CaseIterable, Identifiable {
         // A failed write leaves the changes pending; a form rolls them back before anything reads them.
         if saved { reschedule(context) }
         return saved
+    }
+
+    /// Nothing is deleted unless a copy was kept first.
+    func delete(subscriptions: [SubscriptionRecord] = [], methods: [PaymentMethodRecord] = [], _ context: ModelContext) {
+        guard !subscriptions.isEmpty || !methods.isEmpty else { return }
+        let entry: Trash.Entry
+        do {
+            entry = try trash.add(subscriptions: subscriptions, methods: methods, logos: logos)
+        } catch {
+            errorMessage = t("Tidak jadi dihapus, salinannya gagal disimpan", "Not deleted: a copy could not be kept")
+                + ": \(error.localizedDescription)"
+            return
+        }
+        let keys = methods.map { methodLogoKey($0.id) }
+        subscriptions.forEach(context.delete)
+        methods.forEach(context.delete)
+        if save(context) {
+            keys.forEach(logos.forget)
+            lastDeleted = entry
+        } else {
+            context.rollback()
+            trash.remove(entry)
+        }
+    }
+
+    func restoreDeleted(_ entry: Trash.Entry, _ context: ModelContext) {
+        do {
+            try trash.restore(entry, into: context, logos: logos)
+            if lastDeleted?.id == entry.id { lastDeleted = nil }
+            save(context)
+        } catch {
+            context.rollback()
+            errorMessage = t("Gagal memulihkan", "Could not restore") + ": \(error.localizedDescription)"
+        }
+    }
+
+    func autoBackup(_ context: ModelContext) {
+        do {
+            try AutoBackup(folder: dataFolder.appending(path: "backups"))
+                .run(context, trackingSince: trackingSince, logos: logos)
+        } catch {
+            errorMessage = t("Backup otomatis gagal", "Automatic backup failed") + ": \(error.localizedDescription)"
+        }
     }
 
     func markPaid(_ references: [String], _ context: ModelContext) {

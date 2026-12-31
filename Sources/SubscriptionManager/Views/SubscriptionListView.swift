@@ -46,24 +46,21 @@ struct SubscriptionListView: View {
         .confirmationDialog(state.t("Hapus", "Delete") + " \(deleting?.info.title ?? "")?", isPresented: Binding(
             get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
             Button(state.t("Hapus", "Delete"), role: .destructive) {
-                if let deleting {
-                    context.delete(deleting)
-                    state.save(context)
-                }
+                if let deleting { state.delete(subscriptions: [deleting], context) }
                 deleting = nil
             }
             Button(state.t("Batal", "Cancel"), role: .cancel) { deleting = nil }
         }
         .confirmationDialog(state.t("Hapus \(picked.count) langganan?", "Delete \(picked.count) subscriptions?"), isPresented: $deletingMany) {
             Button(state.t("Hapus", "Delete"), role: .destructive) {
-                picked.forEach(context.delete)
-                state.save(context)
+                state.delete(subscriptions: picked, context)
                 stopSelecting()
             }
             Button(state.t("Batal", "Cancel"), role: .cancel) {}
         } message: {
             Text(picked.map(\.info.title).joined(separator: ", ") + "\n"
-                 + state.t("Tidak bisa dibatalkan.", "This cannot be undone."))
+                 + state.t("Bisa dipulihkan 30 hari lewat Pengaturan > Baru dihapus.",
+                           "Can be restored for 30 days from Settings > Recently deleted."))
         }
     }
 

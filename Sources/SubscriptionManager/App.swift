@@ -23,6 +23,7 @@ struct SubscriptionManagerApp: App {
         // Set before launch ends, so a press that starts the app is not lost.
         state.scheduler.onPaid = { [unowned state] in state.markPaid($0, main) }
         state.reschedule(main)
+        state.autoBackup(main)
         _state = State(initialValue: state)
         Task { await state.rates.refresh() }
         let context = container.mainContext
@@ -35,6 +36,7 @@ struct SubscriptionManagerApp: App {
                 MainActor.assumeIsolated {
                     state.today = Date()
                     state.reschedule(context)
+                    state.autoBackup(context)
                     Task { await state.rates.refresh() }
                 }
             }
