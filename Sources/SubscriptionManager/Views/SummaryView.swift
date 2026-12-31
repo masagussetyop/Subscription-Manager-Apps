@@ -7,6 +7,8 @@ struct SummaryView: View {
     @Query private var records: [SubscriptionRecord]
     @State private var sharing: SubscriptionRecord?
     @AppStorage("checkEveryDays") private var checkEvery = 90
+    @AppStorage("nickname") private var nickname = ""
+    @State private var showPaid = false
 
     var body: some View {
         let subs = records.map(\.info)
@@ -20,6 +22,7 @@ struct SummaryView: View {
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                header
                 HStack(spacing: 12) {
                     metric(state.t("Disiapkan 7 hari", "Due in 7 days"), state.total(due), "calendar.badge.clock")
                     metric(state.t("Per bulan", "Per month"), state.total(monthlyTotals(subs)), "calendar")
@@ -57,41 +60,11 @@ struct SummaryView: View {
                 }
                 if !thisMonth.isEmpty {
                     let open = thisMonth.filter { !$0.isPaid(calendar: appCalendar) }
-                    let done = thisMonth.filter { $0.isPaid(calendar: appCalendar) }
                     let remaining = open.reduce(into: [String: Decimal]()) { $0[$1.money.currency, default: 0] += $1.money.amount }
                     if !open.isEmpty {
                         section(state.t("Belum dibayar bulan ini", "Unpaid this month")
                                 + " · \(open.count) · \(state.total(remaining))") {
                             paymentRows(open)
-                        }
-                    }
-                    if !done.isEmpty {
-                        section(state.t("Sudah dibayar", "Paid") + " · \(done.count)/\(thisMonth.count)") {
-                            paymentRows(done)
-                        }
-                    }
-                }
-
-                let owedToMe = debts(for: subs, today: state.today, calendar: appCalendar)
-                if !owedToMe.isEmpty {
-                    let sum = owedToMe.reduce(into: [String: Decimal]()) { $0[$1.amount.currency, default: 0] += $1.amount.amount }
-                    section(state.t("Patungan belum dibayar ke kamu", "Owed to you") + " · \(state.total(sum))") {
-                        ForEach(Array(owedToMe.enumerated()), id: \.element) { index, debt in
-                            if index > 0 { Divider() }
-                            DebtRow(debt: debt) { sharing = records.first { $0.id == debt.sub.id } }
-                        }
-                    }
-                }
-
-                let asking = dueForCheck(subs, today: state.today, everyDays: checkEvery, since: state.trackingSince,
-                                         calendar: appCalendar)
-                if !asking.isEmpty {
-                    section(state.t("Masih dipakai?", "Still using these?") + " · \(asking.count)") {
-                        ForEach(Array(asking.enumerated()), id: \.element.id) { index, sub in
-                            if let record = records.first(where: { $0.id == sub.id }) {
-                                if index > 0 { Divider() }
-                                CheckRow(record: record)
-                            }
                         }
                     }
                 }
@@ -139,12 +112,63 @@ struct SummaryView: View {
                         }
                     }
                 }
+
+                let owedToMe = debts(for: subs, today: state.today, calendar: appCalendar)
+                if !owedToMe.isEmpty {
+                    let sum = owedToMe.reduce(into: [String: Decimal]()) { $0[$1.amount.currency, default: 0] += $1.amount.amount }
+                    section(state.t("Patungan belum dibayar ke kamu", "Owed to you") + " · \(state.total(sum))") {
+                        ForEach(Array(owedToMe.enumerated()), id: \.element) { index, debt in
+                            if index > 0 { Divider() }
+                            DebtRow(debt: debt) { sharing = records.first { $0.id == debt.sub.id } }
+                        }
+                    }
+                }
+
+                let paid = thisMonth.filter { $0.isPaid(calendar: appCalendar) }
+                if !paid.isEmpty {
+                    Card {
+                        DisclosureGroup(isExpanded: $showPaid) {
+                            VStack(alignment: .leading, spacing: 12) { paymentRows(paid) }
+                                .padding(.top, 12)
+                        } label: {
+                            Text(state.t("Sudah dibayar", "Paid") + " · \(paid.count)/\(thisMonth.count)")
+                                .font(.headline)
+                        }
+                    }
+                }
+
+                let asking = dueForCheck(subs, today: state.today, everyDays: checkEvery, since: state.trackingSince,
+                                         calendar: appCalendar)
+                if !asking.isEmpty {
+                    section(state.t("Masih dipakai?", "Still using these?") + " · \(asking.count)") {
+                        ForEach(Array(asking.enumerated()), id: \.element.id) { index, sub in
+                            if let record = records.first(where: { $0.id == sub.id }) {
+                                if index > 0 { Divider() }
+                                CheckRow(record: record)
+                            }
+                        }
+                    }
+                }
             }
             .padding(20)
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
         }
         .sheet(item: $sharing) { SharedSheet(record: $0) }
+    }
+
+    private var header: some View {
+        TimelineView(.everyMinute) { timeline in
+            let now = timeline.date
+            VStack(alignment: .leading, spacing: 4) {
+                Text(greeting(hour: appCalendar.component(.hour, from: now), name: nickname, language: state.language))
+                    .font(.largeTitle.weight(.bold))
+                Text(now.formatted(.dateTime.weekday(.wide).day().month(.wide).year().locale(state.language.locale))
+                     + " · " + now.formatted(.dateTime.hour().minute().locale(state.language.locale)))
+                    .font(.title3).foregroundStyle(.secondary).monospacedDigit()
+            }
+            .accessibilityElement(children: .combine)
+        }
     }
 
     private func paymentRows(_ list: [Charge]) -> some View {

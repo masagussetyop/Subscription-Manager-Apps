@@ -11,6 +11,7 @@ struct SettingsView: View {
     @AppStorage("downloadLogos") private var downloadLogos = true
     @AppStorage("autoRates") private var autoRates = true
     @AppStorage("checkEveryDays") private var checkEvery = 90
+    @AppStorage("nickname") private var nickname = ""
     @State private var budgetText = ""
     @State private var offsets = Set(reminderOffsets())
     @State private var atLogin = SMAppService.mainApp.status == .enabled
@@ -28,6 +29,15 @@ struct SettingsView: View {
         @Bindable var state = state
         Form {
             Section(state.t("Umum", "General")) {
+                LabeledContent {
+                    TextField(state.t("Nama panggilan", "Nickname"), text: $nickname, prompt: Text(state.t("opsional", "optional")))
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 180)
+                } label: {
+                    Text(state.t("Nama panggilan", "Nickname"))
+                    Text(state.t("Dipakai untuk sapaan di Ringkasan.", "Used to greet you in Summary."))
+                }
                 Picker(state.t("Bahasa", "Language"), selection: $state.language) {
                     Text("Bahasa Indonesia").tag(Language.id)
                     Text("English").tag(Language.en)
