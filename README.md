@@ -1,88 +1,165 @@
+<div align="center">
+
+<img src="docs/icon.png" width="128" alt="Subscription Manager icon">
+
 # Subscription Manager
 
-A macOS menu bar app that tracks your subscriptions, reminds you before you are charged, and shows how much money each card needs.
+**Know before the money runs out.**
 
-**Website:** <https://subscription-manager-mac.vercel.app> (English and Indonesian)
+A macOS menu bar app that tracks your subscriptions, reminds you before you are charged, and shows whether each card has enough to cover what is coming.
 
-![Summary](docs/screenshots/summary.jpg)
+[![Test](https://github.com/masagussetyop/Subscription-Manager-Apps/actions/workflows/test.yml/badge.svg)](https://github.com/masagussetyop/Subscription-Manager-Apps/actions/workflows/test.yml)
+[![Release](https://img.shields.io/github/v/release/masagussetyop/Subscription-Manager-Apps)](https://github.com/masagussetyop/Subscription-Manager-Apps/releases/latest)
+![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+[**Download**](https://github.com/masagussetyop/Subscription-Manager-Apps/releases/latest/download/SubscriptionManager.dmg) · [**Website**](https://subscription-manager-mac.vercel.app) · [Install](#install) · [Features](#features) · [Privacy](#privacy)
+
+</div>
+
+![Summary: totals, short balances and unpaid charges](docs/screenshots/summary.jpg)
 
 | Calendar | History |
 | --- | --- |
-| ![Calendar](docs/screenshots/calendar.jpg) | ![History](docs/screenshots/history.jpg) |
+| ![Monthly calendar with a logo on each billing date](docs/screenshots/calendar.jpg) | ![Payment history chart and cost by category](docs/screenshots/history.jpg) |
 
-![Subscriptions](docs/screenshots/subscriptions.jpg)
+![Subscriptions, grouped into Shared and Personal](docs/screenshots/subscriptions.jpg)
 
-The data in these screenshots is made up.
+<sub>The data in these screenshots is made up.</sub>
 
 ## Features
 
-- Reminders 7, 3 and 1 days before a charge and on the day itself (your choice), grouped per card and date.
-- A "Mark as paid" button right in the notification.
-- Tick charges you have paid; ticked charges are no longer counted or reminded.
-- Unticked charges from earlier months stay listed as "Overdue".
-- Optional balance per payment method: the app warns when it will not cover the next 30 days, and the balance goes down as you tick charges.
-- What each card needs for the next 7 days, in the menu bar.
-- Monthly and yearly totals in one default currency; other currencies are converted automatically.
-- A monthly calendar marking the billing dates.
-- Payment history per month, a 6 or 12 month chart (bar, line or area) and cost by category (bars or donut).
-- Categories filled in from the service name, a monthly budget, and a periodic "Still using these?" check.
-- Shared accounts: split a bill evenly or with custom amounts, track who has paid you, and copy a reminder message. Totals count only your share.
-- Trials become active subscriptions once they end.
-- Optional one-way sync to a calendar (iCloud, Google, Outlook) added in System Settings.
-- Recurring, fixed-term (a set number of payments) and one-time entries.
-- A desktop widget with the next charges and what to set aside this week.
-- Pick a common service or type your own. Several accounts of one service can be told apart with a label.
-- Back up and restore everything as a single JSON file, your own logos included.
-- An automatic backup once a day; the last 7 are kept.
-- Undo a deletion, or restore it from "Recently deleted" for 30 days.
-- CSV import and export (from a Google Sheet, for example). Sample: `samples/contoh.csv`.
-- Indonesian or English. The app starts in Indonesian; switch under Pengaturan (Settings) > Bahasa (Language).
+### Reminders and payments
 
-## Privacy
+- Reminders 7, 3 and 1 day before a charge and on the day itself. Pick which ones, and at what hour.
+- Charges are grouped per card and date, with a **Mark as paid** button on the notification.
+- Tick what you have paid. Ticked charges are no longer counted or reminded.
+- Unticked charges from earlier months stay listed as **Overdue**.
 
-- Data stays on your Mac (`~/Library/Application Support/SubscriptionManager`). No account, no server, no telemetry. Card numbers are never asked for.
-- Logos are fetched once from the App Store: only the service, bank or wallet name is sent to Apple, not the nickname of your payment method. You can turn this off in Settings.
-- Exchange rates come from [Frankfurter](https://frankfurter.dev) (European Central Bank reference rates). None of your data is sent, and you can turn this off in Settings.
+### Money
+
+- Give a payment method a balance and the app warns when it will not cover the next 30 days. The balance goes down as you tick charges.
+- The menu bar shows what each card needs for the next 7 days.
+- Monthly and yearly totals in one default currency. Other currencies are converted automatically.
+- A monthly budget, and a periodic **Still using these?** check.
+
+### Overview
+
+- Summary page with a greeting, totals, warnings and unpaid charges.
+- Monthly calendar with each service on its billing date.
+- History per month as a bar, line or area chart over 6 or 12 months.
+- Cost by category, as bars or a donut.
+- Desktop widget with the next charges and what to set aside this week.
+
+### Shared accounts
+
+- Split a bill evenly or with custom amounts, track who has paid you, and copy a reminder message.
+- Or mark that you chip in on someone else's account, and who you pay.
+- Totals count only your share.
+
+### Entries
+
+- Recurring, fixed-term (a set number of payments) and one-time.
+- Free trials become active subscriptions once they end.
+- Pick a common service or type your own, with your own logo if you like.
+- Several accounts of one service can be told apart with a label.
+- Visa or Mastercard mark on a payment method.
+- Delete several entries at once.
+
+### Safety and data
+
+- Undo a deletion, or restore it from **Recently deleted** for 30 days.
+- An automatic backup once a day. The last 7 are kept.
+- Back up and restore everything as one JSON file, your own logos included.
+- CSV import and export.
+- Optional one-way sync to a calendar (iCloud, Google, Outlook).
+- Indonesian and English.
 
 ## Install
 
-You need macOS 14 or later.
+Requires **macOS 14 or later**, on Apple silicon or Intel.
 
-1. Download [SubscriptionManager.dmg](https://github.com/masagussetyop/Subscription-Manager-Apps/releases/latest/download/SubscriptionManager.dmg), open it and drag the app into Applications.
-2. The app is not notarized by Apple, so the first launch is blocked. Open System Settings > Privacy & Security and choose "Open Anyway".
+1. Download [SubscriptionManager.dmg](https://github.com/masagussetyop/Subscription-Manager-Apps/releases/latest/download/SubscriptionManager.dmg).
+2. Open it and drag **Subscription Manager** into **Applications**.
+3. Open the app. macOS blocks it the first time, because it is not notarized by Apple.
+4. Go to **System Settings > Privacy & Security**, scroll down and choose **Open Anyway**.
+5. Allow notifications when asked. If you missed it: **System Settings > Notifications > Subscription Manager**.
 
-### Build it yourself
+Only do step 4 for a copy downloaded from this repository or its website.
 
-You need Xcode (Swift 6). `./scripts/make-dmg.sh` makes the DMG.
+### First steps
 
-1. Get the code:
+1. The app starts in Indonesian. To switch: **Pengaturan > Bahasa > English**.
+2. Add a payment method under **Payment Methods**. A nickname is enough; a balance is optional.
+3. Add subscriptions under **Subscriptions**, or click a date in **Calendar**.
+4. In **Settings**, choose when to be reminded and turn on **Open at login**.
+5. For the widget, right-click the desktop and choose **Edit Widgets**.
 
-   ```bash
-   git clone https://github.com/masagussetyop/Subscription-Manager-Apps.git
-   cd Subscription-Manager-Apps
-   ```
+### Update
 
-2. Build the app:
+Download the latest DMG and replace the app. Your data is kept outside it.
 
-   ```bash
-   ./scripts/build-app.sh
-   ```
+### Uninstall
 
-3. Drag `build/SubscriptionManager.app` into your Applications folder and open it.
-4. Allow notifications when asked. If you missed it: System Settings > Notifications > Subscription Manager.
-5. Optional: turn on "Open at login" in Settings, and add the widget from the desktop's "Edit Widgets".
+Turn off **Open at login** in Settings, quit the app from its menu bar icon and move it to the Trash. To remove your data too, delete `~/Library/Application Support/SubscriptionManager`. This cannot be undone, so save a backup first if you might want it.
 
-To update, run `git pull` and build again. Your data is kept outside the app.
+## Import from a spreadsheet
 
-To run the tests:
+Export your sheet as CSV, then use **Settings > Import CSV**. You can match the columns and preview the result before anything is added. These headers are recognised automatically:
+
+| Column | Accepted headers | Example |
+| --- | --- | --- |
+| Name | `nama`, `name` | `Netflix` |
+| Price | `harga`, `price`, `amount` | `Rp 186.000` |
+| Next date | `tanggal`, `date`, `jatuh tempo` | `05/01/2027` |
+| Cycle | `siklus`, `cycle` | `bulanan`, `monthly`, `yearly`, `weekly` |
+| Payment method | `metode`, `method`, `kartu` | `BCA Debit` |
+| Category | `kategori`, `category` | `Entertainment` |
+
+A sample is in [`samples/contoh.csv`](samples/contoh.csv).
+
+## Privacy
+
+Your data stays on your Mac. No account, no server, no telemetry. Card numbers are never asked for.
+
+| What | Where it goes | Can be turned off |
+| --- | --- | --- |
+| Subscriptions, payment methods, history | `~/Library/Application Support/SubscriptionManager` | Stays local |
+| Logo lookup | Service, bank or wallet name sent to Apple's App Store search, not your nickname for a payment method | Yes |
+| Exchange rates | Fetched from [Frankfurter](https://frankfurter.dev); none of your data is sent | Yes |
+| Calendar sync | Service names and prices are written to the calendar account you pick | Off by default |
+
+## Build from source
+
+Requires Xcode with Swift 6.
 
 ```bash
-swift test
+git clone https://github.com/masagussetyop/Subscription-Manager-Apps.git
+cd Subscription-Manager-Apps
 ```
 
-## Website
+| Command | Result |
+| --- | --- |
+| `swift test` | Runs the tests |
+| `./scripts/build-app.sh` | `build/SubscriptionManager.app` for this Mac |
+| `./scripts/make-dmg.sh` | `build/SubscriptionManager.dmg` for Apple silicon and Intel |
 
-The website is one static page in `site/`, with no build step. To publish a change:
+### Project layout
+
+| Path | Contents |
+| --- | --- |
+| `Sources/SubscriptionCore` | Logic with no UI: billing dates, money, reminders, CSV |
+| `Sources/SubscriptionManager` | The SwiftUI app, stored with SwiftData |
+| `Sources/SubscriptionWidget` | The desktop widget |
+| `Tests` | Swift Testing suites for the app and the core |
+| `site` | The website, one static page |
+| `docs` | Screenshots and design notes (in Indonesian) |
+
+No third-party packages.
+
+### Website
+
+To publish a change:
 
 ```bash
 cd site && vercel deploy --prod
@@ -91,10 +168,15 @@ cd site && vercel deploy --prod
 ## Limitations
 
 - No notifications while the Mac is off, and they can be missed while it sleeps.
-- Only the next 64 reminders are scheduled; open the app now and then to refresh the schedule.
+- Only the next 64 reminders are scheduled. Open the app now and then to refresh them.
 - Converted amounts are estimates; your card's rate may differ.
-- The app is not notarized by Apple, so Gatekeeper warns about downloaded copies. Build from source to avoid this.
+- Calendar sync is one way. Turning it off leaves the events already there; to remove them, set the destination to **Choose…** first.
+- Not notarized by Apple, so the first launch needs **Open Anyway**.
 
-## Logos
+## Contributing
 
-The icons in `Resources/Logos/` come from the App Store and remain the property of their respective owners. The MIT license does not cover them.
+Issues and pull requests are welcome. Run `swift test` before opening one, and keep sample data made up.
+
+## License
+
+[MIT](LICENSE). The icons in `Resources/Logos/` come from the App Store and remain the property of their owners; the license does not cover them.
