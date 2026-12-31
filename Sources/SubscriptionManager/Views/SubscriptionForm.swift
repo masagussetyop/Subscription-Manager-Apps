@@ -124,8 +124,14 @@ struct SubscriptionForm: View {
                 Picker(state.t("Siklus", "Cycle"), selection: $draft.cycle) {
                     ForEach(cycles, id: \.self) { Text($0.label(state.language)).tag($0) }
                 }
-                Picker(state.t("Status", "Status"), selection: $draft.status) {
-                    ForEach(SubStatus.allCases, id: \.self) { Text($0.label(state.language)) }
+                Toggle(isOn: Binding(get: { draft.status == .trial }, set: { draft.status = $0 ? .trial : .active })) {
+                    Text(state.t("Uji coba gratis", "Free trial"))
+                    Text(state.t("Tagihan pertama saat trial berakhir.", "The first charge is when the trial ends."))
+                }
+                if draft.status != .trial {
+                    Picker(state.t("Status", "Status"), selection: $draft.status) {
+                        ForEach(SubStatus.allCases.filter { $0 != .trial }, id: \.self) { Text($0.label(state.language)) }
+                    }
                 }
                 if draft.status == .trial {
                     DatePicker(state.t("Trial berakhir", "Trial ends"), selection: $draft.trialEnd, displayedComponents: .date)
