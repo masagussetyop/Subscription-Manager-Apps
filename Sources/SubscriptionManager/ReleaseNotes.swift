@@ -15,6 +15,10 @@ struct ReleaseNote {
 }
 
 let releaseNotes = [
+    ReleaseNote(date: "2026-12-31", version: "0.3.3", features: [], fixes: [
+        .init(id: "Widget memberi tahu tagihan yang belum punya kurs, jadi totalnya tidak diam-diam kurang.", en: "The widget says when a charge has no rate, so its total is not silently short."),
+        .init(id: "iPhone tetap mengenali event kalendernya setelah app dipasang ulang.", en: "The iPhone still knows its own calendar events after a reinstall."),
+    ]),
     ReleaseNote(date: "2026-12-31", version: "0.3.2", features: [], fixes: [
         .init(id: "Memulihkan backup lama tidak lagi menghapus catatan jeda dan harga lama.", en: "Restoring an older backup no longer drops pauses and earlier prices."),
         .init(id: "Utang patungan dalam mata uang berbeda tidak lagi dijumlahkan jadi satu.", en: "Shared debts in different currencies are no longer added together."),
