@@ -6,14 +6,15 @@
 
 **Know before the money runs out.**
 
-A macOS menu bar app that tracks your subscriptions, reminds you before you are charged, and shows whether each card has enough to cover what is coming.
+A macOS menu bar app, with an iPhone companion, that tracks your subscriptions, reminds you before you are charged, and shows whether each card has enough to cover what is coming.
 
 [![Test](https://github.com/masagussetyop/Subscription-Manager-Apps/actions/workflows/test.yml/badge.svg)](https://github.com/masagussetyop/Subscription-Manager-Apps/actions/workflows/test.yml)
 [![Release](https://img.shields.io/github/v/release/masagussetyop/Subscription-Manager-Apps)](https://github.com/masagussetyop/Subscription-Manager-Apps/releases/latest)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black)
+![iOS 17+](https://img.shields.io/badge/iOS-17%2B-black)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[**Download**](https://github.com/masagussetyop/Subscription-Manager-Apps/releases/latest/download/SubscriptionManager.dmg) · [**Website**](https://subscription-manager-mac.vercel.app) · [Install](#install) · [Features](#features) · [Privacy](#privacy)
+[**Download**](https://github.com/masagussetyop/Subscription-Manager-Apps/releases/latest/download/SubscriptionManager.dmg) · [**Website**](https://subscription-manager-mac.vercel.app) · [Install](#install) · [iPhone](#iphone) · [Features](#features) · [Privacy](#privacy)
 
 </div>
 
@@ -77,6 +78,8 @@ A macOS menu bar app that tracks your subscriptions, reminds you before you are 
 
 ## Install
 
+For the Mac. For the phone, see [iPhone](#iphone).
+
 Requires **macOS 14 or later**, on Apple silicon or Intel.
 
 1. Download [SubscriptionManager.dmg](https://github.com/masagussetyop/Subscription-Manager-Apps/releases/latest/download/SubscriptionManager.dmg).
@@ -133,7 +136,7 @@ A sample is in [`samples/contoh.csv`](samples/contoh.csv).
 
 ## Privacy
 
-Your data stays on your Mac. No account, no server, no telemetry. Card numbers are never asked for.
+Your data stays on your Mac and iPhone. No account, no server, no telemetry. Card numbers are never asked for.
 
 | What | Where it goes | Can be turned off |
 | --- | --- | --- |
@@ -164,6 +167,7 @@ cd Subscription-Manager-Apps
 | `Sources/SubscriptionCore` | Logic with no UI: billing dates, money, reminders, CSV |
 | `Sources/SubscriptionManager` | The SwiftUI app, stored with SwiftData |
 | `Sources/SubscriptionWidget` | The desktop widget |
+| `iOS` | The iPhone app and its Xcode project; shares data and logic with the Mac app |
 | `Tests` | Swift Testing suites for the app and the core |
 | `site` | The website, one static page |
 | `docs` | Screenshots and design notes (in Indonesian) |
@@ -185,6 +189,7 @@ cd site && vercel deploy --prod
 - Converted amounts are estimates; your card's rate may differ.
 - Calendar sync is one way. Turning it off leaves the events already there; to remove them, set the destination to **Choose…** first.
 - Not notarized by Apple, so the first launch needs **Open Anyway**.
+- The iPhone app is installed from Xcode, has no widget or calendar sync, and does not sync with the Mac.
 
 ## Contributing
 
