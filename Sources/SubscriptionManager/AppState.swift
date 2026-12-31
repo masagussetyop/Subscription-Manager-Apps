@@ -286,6 +286,28 @@ func upcomingCharges(_ subs: [SubscriptionInfo], today: Date, days: Int) -> [Cha
     return charges(for: subs, from: today, through: end, calendar: appCalendar)
 }
 
+/// What Siri and Shortcuts say for "what is due": the same charges as the 7-day total on Summary.
+func spokenDue(_ subs: [SubscriptionInfo], today: Date, currency: String, language: Language,
+               rates: ExchangeRates?) -> String {
+    let week = upcomingCharges(subs, today: today, days: 7).filter { !$0.isPaid(calendar: appCalendar) }
+    if week.isEmpty {
+        return language.pick("Tidak ada tagihan dalam 7 hari ke depan.", "Nothing is due in the next 7 days.")
+    }
+    let total = formatTotals(convertedTotals(week.reduce(into: [:]) { $0[$1.money.currency, default: 0] += $1.money.amount },
+                                             to: currency, rates: rates))
+    var names = week.prefix(3).map(\.sub.title).joined(separator: ", ")
+    if week.count > 3 { names += language.pick(" dan \(week.count - 3) lagi", " and \(week.count - 3) more") }
+    return language.pick("Disiapkan 7 hari: \(total) untuk \(names).",
+                         "\(total) is due in the next 7 days: \(names).")
+}
+
+func spokenMonthly(_ subs: [SubscriptionInfo], today: Date, currency: String, language: Language,
+                   rates: ExchangeRates?) -> String {
+    let totals = convertedTotals(monthlyTotals(subs, today: today, calendar: appCalendar), to: currency, rates: rates)
+    let total = totals.isEmpty ? formatMoney(Money(amount: 0, currency: currency)) : formatTotals(totals)
+    return language.pick("Langganan kamu \(total) per bulan.", "Your subscriptions cost \(total) a month.")
+}
+
 /// The year is added when it is not the current one.
 func shortDate(_ date: Date, _ language: Language, today: Date = Date()) -> String {
     let style = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(language.locale)

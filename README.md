@@ -124,6 +124,8 @@ With a free Apple ID the app stops opening after 7 days. Run it again from Xcode
 
 The two apps do not sync. To move data, send a backup from one (**Settings > Data** on the Mac, **More > Data** on the iPhone), for example over AirDrop, and restore it on the other. Restoring adds and updates, it never deletes.
 
+In the Shortcuts app, **Due in 7 days** and **Monthly cost** read your totals without changing anything. With Siri, say "What is due in Subscriptions" (the phrases are English).
+
 For the widget, touch and hold the Home Screen, choose **Edit > Add Widget** and pick **Subscriptions**. Calendar sync is under **More > Settings**.
 
 ## Import from a spreadsheet

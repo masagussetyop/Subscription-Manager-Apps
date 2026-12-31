@@ -98,6 +98,8 @@ tbody td{color:var(--soft)}
 tbody td:last-child{color:var(--ink);background:var(--gray)}
 .tag{display:inline-block;vertical-align:middle;margin-left:8px;padding:4px 10px;border-radius:99px;border:1px solid currentColor;font-size:12px;line-height:1.4;font-weight:600;color:var(--link)}
 .actions.after{margin-top:40px}
+.phones{display:flex;justify-content:center;gap:28px;margin-bottom:56px}
+.phones img{width:calc(33% - 18px);max-width:272px;height:auto;border:7px solid #111;border-radius:38px;background:#111}
 section.alt .sim{background:var(--white)}
 section.alt .status{background:var(--gray)}
 footer{background:var(--gray);color:var(--soft);font-size:12px;letter-spacing:-.01em;text-align:center;padding:20px 22px 32px}
@@ -121,6 +123,8 @@ footer{background:var(--gray);color:var(--soft);font-size:12px;letter-spacing:-.
   .card{padding:28px}
   .card b,.money{font-size:40px}
   .screen{padding:6px;border-radius:12px 12px 3px 3px}
+  .phones{gap:8px;margin-bottom:40px}
+  .phones img{width:calc(33% - 5px);border-width:3px;border-radius:16px}
   .base{height:8px}
   .sim{padding:24px 18px}
   .days{gap:2px}
@@ -201,7 +205,7 @@ footer{background:var(--gray);color:var(--soft);font-size:12px;letter-spacing:-.
     <h2 data-id="Lebih dari daftar. &lt;span&gt;Hitungannya otomatis.&lt;/span&gt;">More than a list. <span>It does the counting.</span></h2>
   </div>
   <div class="row">
-    <div><h3 data-id="Tahu kartu mana yang kurang">Know which card is short</h3><p data-id="Tiap kartu debit, kredit, atau e-wallet menampilkan yang harus ditanggungnya.">Each debit card, credit card or e-wallet shows what it has to cover.</p><ul><li data-id="Peringatan kalau saldo tidak cukup untuk 30 hari ke depan">Warns when the balance will not cover the next 30 days</li><li data-id="Saldo berkurang saat tagihan dicentang">Balance goes down as you tick charges</li><li data-id="Menu bar menampilkan yang perlu disiapkan minggu ini">The menu bar shows what to set aside this week</li></ul></div>
+    <div><h3 data-id="Tahu kartu mana yang kurang">Know which card is short</h3><p data-id="Tiap kartu debit, kredit, atau e-wallet menampilkan yang harus ditanggungnya.">Each debit card, credit card or e-wallet shows what it has to cover.</p><ul><li data-id="Peringatan kalau saldo tidak cukup untuk 30 hari ke depan">Warns when the balance will not cover the next 30 days</li><li data-id="Saldo berkurang saat tagihan dicentang">Balance goes down as you tick charges</li><li data-id="Tagihan yang tidak pernah ditagih bisa dilewati, saldo tetap">Skip a charge that was never billed; the balance stays as it is</li><li data-id="Menu bar menampilkan yang perlu disiapkan minggu ini">The menu bar shows what to set aside this week</li></ul></div>
     <img data-shot-name="metode" src="en-metode.jpg" width="1040" height="732" loading="lazy" alt="Payment Methods screen: balance and shortfall per card">
   </div>
   <div class="row flip">
@@ -285,7 +289,12 @@ footer{background:var(--gray);color:var(--soft);font-size:12px;letter-spacing:-.
   <div class="head">
     <p class="kicker">iPhone <span class="tag" data-id="Beta · belum dirilis">Beta · not released yet</span></p>
     <h2 data-id="Sekarang juga &lt;span&gt;di saku.&lt;/span&gt;">Now <span>in your pocket too.</span></h2>
-    <p class="sub" data-id="Ringkasan, kalender, patungan, pengingat, widget, dan sinkron kalender di iOS 17 ke atas. Belum ada di App Store: pasang sendiri lewat Xcode.">Summary, calendar, shared accounts, reminders, a widget and calendar sync on iOS 17 or later. Not on the App Store: you install it yourself with Xcode.</p>
+    <p class="sub" data-id="Ringkasan, kalender, patungan, pengingat, widget, sinkron kalender, dan pintasan untuk Siri di iOS 17 ke atas. Belum ada di App Store: pasang sendiri lewat Xcode.">Summary, calendar, shared accounts, reminders, a widget, calendar sync and Shortcuts for Siri on iOS 17 or later. Not on the App Store: you install it yourself with Xcode.</p>
+  </div>
+  <div class="phones">
+    <img data-shot-name="iphone-ringkasan" src="en-iphone-ringkasan.jpg" width="599" height="1304" loading="lazy" alt="iPhone summary: totals, an overdue charge with a Skip button, and what each card has to cover">
+    <img data-shot-name="iphone-kalender" src="en-iphone-kalender.jpg" width="599" height="1304" loading="lazy" alt="iPhone calendar: each service on the day it charges">
+    <img data-shot-name="iphone-langganan" src="en-iphone-langganan.jpg" width="599" height="1304" loading="lazy" alt="iPhone list: shared and personal subscriptions">
   </div>
   <ol class="cards three">
     <li class="card"><span class="num">1</span><h3 data-id="Buka proyeknya">Open the project</h3><p data-id="Unduh kodenya lalu buka proyek di folder iOS dengan Xcode.">Get the code and open the project in the iOS folder with Xcode.</p></li>
