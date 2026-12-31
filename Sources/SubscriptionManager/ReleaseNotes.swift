@@ -19,6 +19,7 @@ let releaseNotes = [
         .init(id: "Halaman \"Yang baru\" ini.", en: "This \"What's new\" page."),
         .init(id: "Daftar langganan dikelompokkan: Patungan dan Pribadi.", en: "The list is grouped into Shared and Personal."),
         .init(id: "Pakai gambar sendiri sebagai logo layanan.", en: "Use your own picture as a service's logo."),
+        .init(id: "Logo sendiri juga untuk metode pembayaran.", en: "Your own picture on a payment method too."),
         .init(id: "Tipe langganan: Recurring, Fixed (berjangka), dan One-time.", en: "Subscription types: recurring, fixed-term and one-time."),
         .init(id: "Pilihan free trial di form langganan.", en: "A free trial switch in the subscription form."),
         .init(id: "Sinkron tagihan ke kalender, lengkap dengan waktu sinkron terakhir.", en: "Copy charges to a calendar, with the last sync time."),

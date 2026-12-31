@@ -64,9 +64,21 @@ struct MethodLogo: View {
     let name: String?
     let kind: MethodKind?
     var size: CGFloat = 32
+    /// The method whose own picture to show, when it has one.
+    var id: UUID? = nil
+    @Environment(AppState.self) private var state
 
     var body: some View {
-        if let brand = name.flatMap(paymentBrand(for:)) {
+        mark.task(id: id) { if let id { state.logos.loadLocal(methodLogoKey(id)) } }
+    }
+
+    @ViewBuilder private var mark: some View {
+        if let id, let own = state.logos.image(for: methodLogoKey(id)) {
+            Image(nsImage: own).resizable().scaledToFill()
+                .frame(width: size, height: size)
+                .clipShape(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
+                .accessibilityHidden(true)
+        } else if let brand = name.flatMap(paymentBrand(for:)) {
             Monogram(name: brand, size: size)
         } else {
             Image(systemName: kind?.icon ?? "questionmark.circle")
@@ -86,7 +98,7 @@ struct ShortfallRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            MethodLogo(name: short.method.name, kind: short.method.kind)
+            MethodLogo(name: short.method.name, kind: short.method.kind, id: short.method.id)
             VStack(alignment: .leading, spacing: 2) {
                 Text(short.method.name)
                 Text(state.t("Saldo belum cukup untuk 30 hari ke depan", "Balance does not cover the next 30 days"))

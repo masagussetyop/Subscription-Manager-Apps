@@ -1,6 +1,9 @@
 import AppKit
 import SubscriptionCore
 
+/// Where a payment method's own picture is kept; by id, so renaming it keeps the picture.
+func methodLogoKey(_ id: UUID) -> String { "method-\(id.uuidString)" }
+
 /// Logo lookup order: chosen by the user, shipped in the app, saved on disk, then one App Store search.
 @MainActor @Observable final class LogoStore {
     typealias Fetch = @Sendable (String) async -> Data?
@@ -65,10 +68,15 @@ import SubscriptionCore
 
     /// Back to the automatic logo.
     func removeChosen(_ name: String) async {
+        forget(name)
+        await load(name)
+    }
+
+    /// Drops the chosen image without looking for another one.
+    func forget(_ name: String) {
         let slug = logoSlug(name)
         try? FileManager.default.removeItem(at: chosenFile(slug))
         images[slug] = nil
-        await load(name)
     }
 
     func load(_ name: String) async {

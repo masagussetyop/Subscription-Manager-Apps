@@ -22,8 +22,9 @@ struct PaymentMethodsView: View {
                 get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
                 Button(state.t("Hapus", "Delete"), role: .destructive) {
                     if let deleting {
+                        let key = methodLogoKey(deleting.id)
                         context.delete(deleting)
-                        state.save(context)
+                        if state.save(context) { state.logos.forget(key) }
                     }
                     deleting = nil
                 }
@@ -82,7 +83,7 @@ struct PaymentMethodsView: View {
     private func row(_ method: PaymentMethodRecord) -> some View {
         let count = method.subscriptions.count
         return HStack(spacing: 12) {
-            MethodLogo(name: method.name, kind: method.kind, size: 36)
+            MethodLogo(name: method.name, kind: method.kind, size: 36, id: method.id)
             VStack(alignment: .leading, spacing: 4) {
                 Text(method.name)
                 HStack(spacing: 6) {

@@ -57,3 +57,14 @@ private final class Counter: @unchecked Sendable { var calls = 0 }
     #expect(throws: (any Error).self) { try store.choose(Data("teks".utf8), for: "Claude") }
     #expect(!store.hasChosen("Claude"))
 }
+
+@MainActor @Test func forgettingAChosenImageNeverAsksTheAppStore() throws {
+    let counter = Counter()
+    let store = LogoStore(folder: folder(), allowed: { true }, fetch: { _ in counter.calls += 1; return png })
+    let key = methodLogoKey(UUID())
+    try store.choose(png, for: key)
+    #expect(store.hasChosen(key))
+    store.forget(key)
+    #expect(!store.hasChosen(key) && store.image(for: key) == nil)
+    #expect(counter.calls == 0)
+}
