@@ -18,6 +18,14 @@ public enum SubStatus: String, Codable, CaseIterable, Sendable {
 
 public enum MethodKind: String, Codable, CaseIterable, Sendable {
     case debit, credit, ewallet, other
+
+    public var isCard: Bool { self == .debit || self == .credit }
+}
+
+public enum CardNetwork: String, Codable, CaseIterable, Sendable {
+    case visa, mastercard
+
+    public var label: String { self == .visa ? "Visa" : "Mastercard" }
 }
 
 public struct PaymentMethodInfo: Hashable, Sendable {

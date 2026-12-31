@@ -12,6 +12,7 @@ struct Backup: Codable {
         var kind: String
         var balance: Decimal?
         var balanceCurrency: String?
+        var network: String?
     }
 
     struct Subscription: Codable {
@@ -51,7 +52,7 @@ struct Backup: Codable {
 
     @MainActor static func make(_ context: ModelContext, trackingSince: Date) throws -> Data {
         let methods = try context.fetch(FetchDescriptor<PaymentMethodRecord>()).map {
-            Method(id: $0.id, name: $0.name, kind: $0.kindRaw, balance: $0.balance, balanceCurrency: $0.balanceCurrency)
+            Method(id: $0.id, name: $0.name, kind: $0.kindRaw, balance: $0.balance, balanceCurrency: $0.balanceCurrency, network: $0.networkRaw)
         }
         let subscriptions = try context.fetch(FetchDescriptor<SubscriptionRecord>()).map {
             Subscription(id: $0.id, name: $0.name, price: $0.price, currency: $0.currency, idrEstimate: $0.idrEstimate,
@@ -86,6 +87,7 @@ struct Backup: Codable {
             record.kindRaw = method.kind
             record.balance = method.balance
             record.balanceCurrency = method.balanceCurrency ?? "IDR"
+            record.networkRaw = method.network ?? ""
             restored[method.id] = record
         }
 

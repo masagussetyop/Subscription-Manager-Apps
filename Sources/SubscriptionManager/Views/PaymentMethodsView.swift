@@ -8,6 +8,7 @@ struct PaymentMethodsView: View {
     @Query(sort: \PaymentMethodRecord.name) private var methods: [PaymentMethodRecord]
     @State private var name = ""
     @State private var kind = MethodKind.debit
+    @State private var network: CardNetwork?
     @Query private var subscriptions: [SubscriptionRecord]
     @State private var deleting: PaymentMethodRecord?
 
@@ -17,16 +18,22 @@ struct PaymentMethodsView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(state.t("Metode baru", "New method")).font(.headline)
                     Card {
-                        HStack(spacing: 12) {
-                            MethodLogo(name: trimmed, kind: kind, size: 36)
-                            TextField(state.t("Nama", "Name"), text: $name, prompt: Text("BCA Debit"))
-                                .labelsHidden()
-                                .textFieldStyle(.roundedBorder)
-                                .onSubmit(add)
-                            kindPicker($kind).labelsHidden().fixedSize()
-                            Button(state.t("Tambah", "Add"), action: add)
-                                .buttonStyle(.borderedProminent)
-                                .disabled(trimmed.isEmpty)
+                        VStack(spacing: 12) {
+                            HStack(spacing: 12) {
+                                MethodLogo(name: trimmed, kind: kind, size: 36)
+                                TextField(state.t("Nama", "Name"), text: $name, prompt: Text("BCA Debit"))
+                                    .labelsHidden()
+                                    .textFieldStyle(.roundedBorder)
+                                    .onSubmit(add)
+                            }
+                            HStack(spacing: 16) {
+                                kindPicker($kind).fixedSize()
+                                if kind.isCard { networkPicker($network).fixedSize() }
+                                Spacer()
+                                Button(state.t("Tambah", "Add"), action: add)
+                                    .buttonStyle(.borderedProminent)
+                                    .disabled(trimmed.isEmpty)
+                            }
                         }
                     }
                     Text(state.t("Cukup nama panggilan, misalnya \"BCA Debit\" atau \"GoPay\". Jangan isi nomor kartu.",
@@ -72,23 +79,33 @@ struct PaymentMethodsView: View {
 
     private func row(_ method: PaymentMethodRecord) -> some View {
         @Bindable var method = method
+        let count = method.subscriptions.count
         return HStack(spacing: 12) {
             MethodLogo(name: method.name, kind: method.kind, size: 36)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 4) {
                 MethodNameField(method: method)
-                Text("\(method.subscriptions.count) " + state.t("langganan", method.subscriptions.count == 1 ? "subscription" : "subscriptions"))
-                    .font(.subheadline).foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    if let network = method.network { NetworkBadge(network: network) }
+                    Text("\(count) " + state.t("langganan", count == 1 ? "subscription" : "subscriptions"))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
             }
             Spacer()
             balanceColumn(method)
-            kindPicker($method.kind)
-                .labelsHidden()
-                .fixedSize()
-                .onChange(of: method.kindRaw) { state.save(context) }
-            Button(state.t("Hapus", "Delete"), systemImage: "trash") { deleting = method }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .foregroundStyle(.secondary)
+            Menu {
+                kindPicker($method.kind).pickerStyle(.menu)
+                if method.kind.isCard { networkPicker($method.network).pickerStyle(.menu) }
+                Divider()
+                Button(state.t("Hapus", "Delete"), systemImage: "trash", role: .destructive) { deleting = method }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .accessibilityLabel(state.t("Tindakan", "Actions"))
+            .onChange(of: method.kindRaw) { state.save(context) }
+            .onChange(of: method.networkRaw) { state.save(context) }
         }
     }
 
@@ -118,9 +135,23 @@ struct PaymentMethodsView: View {
 
     private func add() {
         guard !trimmed.isEmpty else { return }
-        context.insert(PaymentMethodRecord(name: trimmed, kind: kind))
+        let method = PaymentMethodRecord(name: trimmed, kind: kind)
+        method.network = kind.isCard ? network : nil
+        context.insert(method)
         // The typed name stays when it could not be saved.
-        if state.save(context) { name = "" } else { context.rollback() }
+        if state.save(context) {
+            name = ""
+            network = nil
+        } else {
+            context.rollback()
+        }
+    }
+
+    private func networkPicker(_ selection: Binding<CardNetwork?>) -> some View {
+        Picker(state.t("Jaringan", "Network"), selection: selection) {
+            Text(state.t("Tidak diisi", "Not set")).tag(CardNetwork?.none)
+            ForEach(CardNetwork.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
+        }
     }
 
     private func kindPicker(_ selection: Binding<MethodKind>) -> some View {
@@ -130,6 +161,32 @@ struct PaymentMethodsView: View {
             Text("E-wallet").tag(MethodKind.ewallet)
             Text(state.t("Lainnya", "Other")).tag(MethodKind.other)
         }
+    }
+}
+
+/// The network's mark: Mastercard's two circles, or the word Visa.
+private struct NetworkBadge: View {
+    let network: CardNetwork
+
+    var body: some View {
+        Group {
+            switch network {
+            case .visa:
+                Text("VISA").font(.system(size: 10, weight: .heavy)).italic()
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 5)
+                    .frame(height: 16)
+                    .background(Color(red: 0.1, green: 0.12, blue: 0.44), in: RoundedRectangle(cornerRadius: 3))
+            case .mastercard:
+                HStack(spacing: -5) {
+                    Circle().fill(Color(red: 0.92, green: 0, blue: 0.1))
+                    Circle().fill(Color(red: 0.97, green: 0.62, blue: 0.1).opacity(0.9))
+                }
+                .frame(width: 23, height: 14)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel(network.label)
     }
 }
 

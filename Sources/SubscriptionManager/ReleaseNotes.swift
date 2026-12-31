@@ -15,6 +15,7 @@ struct ReleaseNote {
 
 let releaseNotes = [
     ReleaseNote(date: "2026-12-31", features: [
+        .init(id: "Jaringan kartu Visa atau Mastercard pada metode pembayaran.", en: "Visa or Mastercard on a payment method."),
         .init(id: "Halaman \"Yang baru\" ini.", en: "This \"What's new\" page."),
         .init(id: "Daftar langganan dikelompokkan: Patungan dan Pribadi.", en: "The list is grouped into Shared and Personal."),
         .init(id: "Pakai gambar sendiri sebagai logo layanan.", en: "Use your own picture as a service's logo."),
@@ -31,6 +32,7 @@ let releaseNotes = [
         .init(id: "Tombol \"sudah dibayar\" di notifikasi, dan pengingat di hari H.", en: "A paid button on reminders, and a same-day reminder."),
     ], fixes: [
         .init(id: "Ikon app dan ikon menu bar baru.", en: "New app icon and menu bar icon."),
+        .init(id: "Halaman metode pembayaran dirapikan.", en: "A tidier payment methods page."),
         .init(id: "Pemilih tanggal lebih lega.", en: "A roomier date picker."),
         .init(id: "Pengaturan disusun ulang dengan penjelasan singkat.", en: "Settings reorganised with short explanations."),
         .init(id: "Tanggal tidak bergeser saat zona waktu berubah.", en: "Dates no longer shift when the time zone changes."),

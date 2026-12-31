@@ -10,6 +10,7 @@ import SubscriptionCore
     var subscriptions: [SubscriptionRecord] = []
     var balance: Decimal?
     var balanceCurrency: String = "IDR"
+    var networkRaw: String = ""
 
     /// A typed balance already reflects everything paid so far, so earlier ticks no longer refund it.
     func setBalance(_ amount: Decimal?, currency: String) {
@@ -26,6 +27,12 @@ import SubscriptionCore
     var kind: MethodKind {
         get { MethodKind(rawValue: kindRaw) ?? .other }
         set { kindRaw = newValue.rawValue }
+    }
+
+    /// Visa or Mastercard; an e-wallet has none, but the choice comes back if it is a card again.
+    var network: CardNetwork? {
+        get { kind.isCard ? CardNetwork(rawValue: networkRaw) : nil }
+        set { networkRaw = newValue?.rawValue ?? "" }
     }
 
     var info: PaymentMethodInfo {
