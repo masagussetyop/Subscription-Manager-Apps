@@ -3,7 +3,9 @@ import PackageDescription
 
 let package = Package(
     name: "SubscriptionManager",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v14), .iOS(.v17)],
+    // The iPhone project in iOS/ links the logic as a library.
+    products: [.library(name: "SubscriptionCore", targets: ["SubscriptionCore"])],
     targets: [
         .target(name: "SubscriptionCore"),
         .executableTarget(name: "SubscriptionManager", dependencies: ["SubscriptionCore"]),

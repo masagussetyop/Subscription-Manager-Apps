@@ -1,0 +1,54 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		A10000000000000000000064 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>";};
+		A100000000000000000000C8 = {isa = PBXBuildFile; fileRef = A10000000000000000000064;};
+		A10000000000000000000065 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backup.swift; sourceTree = "<group>";};
+		A100000000000000000000C9 = {isa = PBXBuildFile; fileRef = A10000000000000000000065;};
+		A10000000000000000000066 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarSync.swift; sourceTree = "<group>";};
+		A100000000000000000000CA = {isa = PBXBuildFile; fileRef = A10000000000000000000066;};
+		A10000000000000000000067 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportStore.swift; sourceTree = "<group>";};
+		A100000000000000000000CB = {isa = PBXBuildFile; fileRef = A10000000000000000000067;};
+		A10000000000000000000068 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogoStore.swift; sourceTree = "<group>";};
+		A100000000000000000000CC = {isa = PBXBuildFile; fileRef = A10000000000000000000068;};
+		A10000000000000000000069 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MethodDraft.swift; sourceTree = "<group>";};
+		A100000000000000000000CD = {isa = PBXBuildFile; fileRef = A10000000000000000000069;};
+		A1000000000000000000006A = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationScheduler.swift; sourceTree = "<group>";};
+		A100000000000000000000CE = {isa = PBXBuildFile; fileRef = A1000000000000000000006A;};
+		A1000000000000000000006B = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Persistence.swift; sourceTree = "<group>";};
+		A100000000000000000000CF = {isa = PBXBuildFile; fileRef = A1000000000000000000006B;};
+		A1000000000000000000006C = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RateStore.swift; sourceTree = "<group>";};
+		A100000000000000000000D0 = {isa = PBXBuildFile; fileRef = A1000000000000000000006C;};
+		A1000000000000000000006D = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseNotes.swift; sourceTree = "<group>";};
+		A100000000000000000000D1 = {isa = PBXBuildFile; fileRef = A1000000000000000000006D;};
+		A1000000000000000000006E = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionDraft.swift; sourceTree = "<group>";};
+		A100000000000000000000D2 = {isa = PBXBuildFile; fileRef = A1000000000000000000006E;};
+		A1000000000000000000006F = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Trash.swift; sourceTree = "<group>";};
+		A100000000000000000000D3 = {isa = PBXBuildFile; fileRef = A1000000000000000000006F;};
+		A10000000000000000000004 = {isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>";};
+		A10000000000000000000006 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SubscriptionManager.app; sourceTree = BUILT_PRODUCTS_DIR;};
+		A10000000000000000000014 = {isa = PBXFileReference; lastKnownFileType = folder; name = Logos; path = ../Resources/Logos; sourceTree = "<group>";};
+		A10000000000000000000015 = {isa = PBXBuildFile; fileRef = A10000000000000000000014;};
+		A10000000000000000000005 = {isa = PBXGroup; children = (A10000000000000000000064,A10000000000000000000065,A10000000000000000000066,A10000000000000000000067,A10000000000000000000068,A10000000000000000000069,A1000000000000000000006A,A1000000000000000000006B,A1000000000000000000006C,A1000000000000000000006D,A1000000000000000000006E,A1000000000000000000006F); name = Shared; path = ../Sources/SubscriptionManager; sourceTree = "<group>";};
+		A10000000000000000000003 = {isa = PBXGroup; children = (A10000000000000000000006); name = Products; sourceTree = "<group>";};
+		A10000000000000000000002 = {isa = PBXGroup; children = (A10000000000000000000004,A10000000000000000000005,A10000000000000000000014,A10000000000000000000003); sourceTree = "<group>";};
+		A1000000000000000000000B = {isa = XCLocalSwiftPackageReference; relativePath = "..";};
+		A1000000000000000000000C = {isa = XCSwiftPackageProductDependency; productName = SubscriptionCore;};
+		A1000000000000000000000D = {isa = PBXBuildFile; productRef = A1000000000000000000000C;};
+		A10000000000000000000008 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A100000000000000000000C8,A100000000000000000000C9,A100000000000000000000CA,A100000000000000000000CB,A100000000000000000000CC,A100000000000000000000CD,A100000000000000000000CE,A100000000000000000000CF,A100000000000000000000D0,A100000000000000000000D1,A100000000000000000000D2,A100000000000000000000D3); runOnlyForDeploymentPostprocessing = 0;};
+		A10000000000000000000009 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (A1000000000000000000000D); runOnlyForDeploymentPostprocessing = 0;};
+		A1000000000000000000000A = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000015); runOnlyForDeploymentPostprocessing = 0;};
+		A10000000000000000000007 = {isa = PBXNativeTarget; buildConfigurationList = A1000000000000000000000F; buildPhases = (A10000000000000000000008,A10000000000000000000009,A1000000000000000000000A); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (A10000000000000000000004); name = SubscriptionManager; packageProductDependencies = (A1000000000000000000000C); productName = SubscriptionManager; productReference = A10000000000000000000006; productType = "com.apple.product-type.application";};
+		A10000000000000000000001 = {isa = PBXProject; attributes = {LastUpgradeCheck = 2700;}; buildConfigurationList = A1000000000000000000000E; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base, id); mainGroup = A10000000000000000000002; minimizedProjectReferenceProxies = 1; packageReferences = (A1000000000000000000000B); preferredProjectObjectVersion = 77; productRefGroup = A10000000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (A10000000000000000000007);};
+		A10000000000000000000010 = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = "iphoneos"; IPHONEOS_DEPLOYMENT_TARGET = "17.0"; SWIFT_VERSION = "5.0"; CLANG_ENABLE_MODULES = "YES"; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; ONLY_ACTIVE_ARCH = "YES"; DEBUG_INFORMATION_FORMAT = "dwarf"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG";}; name = Debug;};
+		A10000000000000000000011 = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = "iphoneos"; IPHONEOS_DEPLOYMENT_TARGET = "17.0"; SWIFT_VERSION = "5.0"; CLANG_ENABLE_MODULES = "YES"; SWIFT_COMPILATION_MODE = "wholemodule";}; name = Release;};
+		A10000000000000000000012 = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_NAME = "SubscriptionManager"; PRODUCT_MODULE_NAME = "SubscriptionManager"; PRODUCT_BUNDLE_IDENTIFIER = "dev.subscriptionmanager.ios"; MARKETING_VERSION = "0.2.0"; CURRENT_PROJECT_VERSION = "2"; TARGETED_DEVICE_FAMILY = "1"; CODE_SIGN_STYLE = "Automatic"; GENERATE_INFOPLIST_FILE = "YES"; INFOPLIST_KEY_CFBundleDisplayName = "Subscriptions"; INFOPLIST_KEY_UILaunchScreen_Generation = "YES"; INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait"; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = "YES"; ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon"; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";}; name = Debug;};
+		A10000000000000000000013 = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_NAME = "SubscriptionManager"; PRODUCT_MODULE_NAME = "SubscriptionManager"; PRODUCT_BUNDLE_IDENTIFIER = "dev.subscriptionmanager.ios"; MARKETING_VERSION = "0.2.0"; CURRENT_PROJECT_VERSION = "2"; TARGETED_DEVICE_FAMILY = "1"; CODE_SIGN_STYLE = "Automatic"; GENERATE_INFOPLIST_FILE = "YES"; INFOPLIST_KEY_CFBundleDisplayName = "Subscriptions"; INFOPLIST_KEY_UILaunchScreen_Generation = "YES"; INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait"; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = "YES"; ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon"; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";}; name = Release;};
+		A1000000000000000000000E = {isa = XCConfigurationList; buildConfigurations = (A10000000000000000000010,A10000000000000000000011); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+		A1000000000000000000000F = {isa = XCConfigurationList; buildConfigurations = (A10000000000000000000012,A10000000000000000000013); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+	};
+	rootObject = A10000000000000000000001;
+}
