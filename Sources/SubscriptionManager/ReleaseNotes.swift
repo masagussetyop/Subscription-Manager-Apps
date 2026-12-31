@@ -15,6 +15,11 @@ struct ReleaseNote {
 }
 
 let releaseNotes = [
+    ReleaseNote(date: "2026-12-31", version: "0.3.2", features: [], fixes: [
+        .init(id: "Memulihkan backup lama tidak lagi menghapus catatan jeda dan harga lama.", en: "Restoring an older backup no longer drops pauses and earlier prices."),
+        .init(id: "Utang patungan dalam mata uang berbeda tidak lagi dijumlahkan jadi satu.", en: "Shared debts in different currencies are no longer added together."),
+        .init(id: "Memulihkan setelah tanggal tagih diubah tidak mencatat lunas dua kali.", en: "Restoring after a billing date change no longer records a payment twice."),
+    ]),
     ReleaseNote(date: "2026-12-31", version: "0.3.1", features: [
         .init(id: "Saat harga diubah, tagihan lama bisa tetap memakai harga lama.", en: "When a price changes, earlier charges can keep the old one."),
         .init(id: "Backup ikut membawa pengaturan.", en: "Backups now carry your settings."),
