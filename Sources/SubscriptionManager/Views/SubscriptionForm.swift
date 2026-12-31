@@ -1,3 +1,4 @@
+import UniformTypeIdentifiers
 import SwiftUI
 import SwiftData
 import SubscriptionCore
@@ -15,6 +16,7 @@ struct SubscriptionForm: View {
     @State private var newMethod = ""
     @State private var typingCategory = false
     @State private var failure: String?
+    @State private var logoFailure: String?
     @State private var service: String
 
     private static let other = "*other"
@@ -40,6 +42,12 @@ struct SubscriptionForm: View {
         }
         .frame(width: 480, height: 560)
         .saveFailureAlert($failure, state)
+        .alert(state.t("Logo tidak bisa dipakai", "Could not use that logo"), isPresented: Binding(
+            get: { logoFailure != nil }, set: { if !$0 { logoFailure = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(logoFailure ?? "")
+        }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button(state.t("Batal", "Cancel")) { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
@@ -50,22 +58,73 @@ struct SubscriptionForm: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            // Only catalogue names here: a typed name would be searched on every keystroke.
-            if serviceNames.contains(service) {
-                Monogram(name: service, size: 44)
-            } else {
-                Image(systemName: "plus.app").font(.system(size: 36)).foregroundStyle(.secondary).frame(width: 44, height: 44)
-            }
+            logoButton
             VStack(alignment: .leading, spacing: 2) {
                 Text(record == nil ? state.t("Langganan baru", "New subscription") : state.t("Ubah langganan", "Edit subscription"))
                     .font(.title2.weight(.semibold))
                 Text(summary).font(.subheadline).foregroundStyle(.secondary)
+                if state.logos.hasChosen(draft.name) {
+                    Button(state.t("Pakai logo otomatis", "Use the automatic logo")) {
+                        Task { await state.logos.removeChosen(draft.name) }
+                    }
+                    .buttonStyle(.link)
+                    .font(.subheadline)
+                }
             }
             Spacer()
         }
         .padding(.horizontal, 20)
         .padding(.top, 20)
         .padding(.bottom, 4)
+    }
+
+    /// Click or drop a picture to use your own logo. It applies to every entry with this name, right away.
+    private var logoButton: some View {
+        let named = !logoSlug(draft.name).isEmpty
+        return Button(action: pickLogo) {
+            Group {
+                // Catalogue names may be looked up; a typed one only uses what is already here.
+                if serviceNames.contains(service) || state.logos.image(for: draft.name) != nil {
+                    Monogram(name: draft.name, size: 44)
+                } else {
+                    Image(systemName: "plus.app").font(.system(size: 36)).foregroundStyle(.secondary).frame(width: 44, height: 44)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if named {
+                    Image(systemName: "pencil.circle.fill")
+                        .font(.system(size: 16))
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, Color.accentColor)
+                        .offset(x: 4, y: 4)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(!named)
+        .help(state.t("Ganti logo", "Change logo"))
+        .accessibilityLabel(state.t("Ganti logo", "Change logo"))
+        .dropDestination(for: URL.self) { urls, _ in
+            guard named, let url = urls.first else { return false }
+            useLogo(url)
+            return true
+        }
+        .task(id: draft.name) { state.logos.loadLocal(draft.name) }
+    }
+
+    private func pickLogo() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        useLogo(url)
+    }
+
+    private func useLogo(_ url: URL) {
+        do {
+            try state.logos.choose(Data(contentsOf: url), for: draft.name)
+        } catch {
+            logoFailure = error.localizedDescription
+        }
     }
 
     private var summary: String {

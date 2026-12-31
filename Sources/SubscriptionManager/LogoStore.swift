@@ -1,7 +1,7 @@
 import AppKit
 import SubscriptionCore
 
-/// Logo lookup order: shipped in the app, saved on disk, then one App Store search.
+/// Logo lookup order: chosen by the user, shipped in the app, saved on disk, then one App Store search.
 @MainActor @Observable final class LogoStore {
     typealias Fetch = @Sendable (String) async -> Data?
 
@@ -21,16 +21,61 @@ import SubscriptionCore
 
     func image(for name: String) -> NSImage? { images[logoSlug(name)] }
 
-    func load(_ name: String) async {
+    /// Only what is already on this Mac; safe to call while a name is being typed.
+    func loadLocal(_ name: String) {
         let slug = logoSlug(name)
         guard !slug.isEmpty, images[slug] == nil else { return }
         let saved = folder.appending(path: "\(slug).png")
         let bundled = Bundle.main.url(forResource: slug, withExtension: "png", subdirectory: "Logos")
-        if let image = [bundled, saved].lazy.compactMap({ $0.flatMap { NSImage(contentsOf: $0) } }).first {
-            images[slug] = image
-            return
-        }
-        guard allowed(), tried.insert(slug).inserted else { return }
+        images[slug] = [chosenFile(slug), bundled, saved].lazy.compactMap { $0.flatMap { NSImage(contentsOf: $0) } }.first
+    }
+
+    private func chosenFile(_ slug: String) -> URL { folder.appending(path: "\(slug).chosen.png") }
+
+    func hasChosen(_ name: String) -> Bool {
+        _ = images[logoSlug(name)]  // Views asking this redraw when the logo changes.
+        return FileManager.default.fileExists(atPath: chosenFile(logoSlug(name)).path)
+    }
+
+    struct NotAnImage: LocalizedError {
+        var errorDescription: String? { "Bukan file gambar. / Not an image file." }
+    }
+
+    /// Kept as a 256-point square, filled from the middle of the picture.
+    func choose(_ data: Data, for name: String) throws {
+        let slug = logoSlug(name)
+        guard !slug.isEmpty, let source = NSImage(data: data), source.size.width > 0, source.size.height > 0,
+              let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 256, pixelsHigh: 256, bitsPerSample: 8,
+                                            samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+              let context = NSGraphicsContext(bitmapImageRep: bitmap) else { throw NotAnImage() }
+        let side = min(source.size.width, source.size.height)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        context.imageInterpolation = .high
+        source.draw(in: NSRect(x: 0, y: 0, width: 256, height: 256),
+                    from: NSRect(x: (source.size.width - side) / 2, y: (source.size.height - side) / 2, width: side, height: side),
+                    operation: .copy, fraction: 1)
+        NSGraphicsContext.restoreGraphicsState()
+        guard let png = bitmap.representation(using: .png, properties: [:]) else { throw NotAnImage() }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try png.write(to: chosenFile(slug), options: .atomic)
+        images[slug] = NSImage(data: png)
+    }
+
+    /// Back to the automatic logo.
+    func removeChosen(_ name: String) async {
+        let slug = logoSlug(name)
+        try? FileManager.default.removeItem(at: chosenFile(slug))
+        images[slug] = nil
+        await load(name)
+    }
+
+    func load(_ name: String) async {
+        let slug = logoSlug(name)
+        loadLocal(name)
+        guard !slug.isEmpty, images[slug] == nil, allowed(), tried.insert(slug).inserted else { return }
+        let saved = folder.appending(path: "\(slug).png")
         guard let data = await fetch(name), data.count < 5_000_000, let image = NSImage(data: data) else { return }
         images[slug] = image
         do {

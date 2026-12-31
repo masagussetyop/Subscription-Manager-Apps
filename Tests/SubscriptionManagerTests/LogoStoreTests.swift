@@ -32,3 +32,28 @@ private final class Counter: @unchecked Sendable { var calls = 0 }
     #expect(store.image(for: "Netflix") == nil)
     #expect(counter.calls == 0)
 }
+
+@MainActor @Test func aChosenImageWinsAndCanBeRemovedAgain() async throws {
+    let dir = folder()
+    let store = LogoStore(folder: dir, allowed: { true }, fetch: { _ in png })
+    await store.load("Claude")
+    let downloaded = try #require(store.image(for: "Claude"))
+
+    try store.choose(png, for: "Claude")
+    #expect(store.hasChosen("claude"))
+    #expect(store.image(for: "Claude") !== downloaded)
+    // It is still there the next time the app starts.
+    let again = LogoStore(folder: dir, allowed: { false }, fetch: { _ in nil })
+    await again.load("Claude")
+    #expect(again.hasChosen("Claude") && again.image(for: "Claude") != nil)
+
+    await store.removeChosen("Claude")
+    #expect(!store.hasChosen("Claude"))
+    #expect(store.image(for: "Claude") != nil)
+}
+
+@MainActor @Test func aFileThatIsNotAnImageIsRefused() {
+    let store = LogoStore(folder: folder(), allowed: { false }, fetch: { _ in nil })
+    #expect(throws: (any Error).self) { try store.choose(Data("teks".utf8), for: "Claude") }
+    #expect(!store.hasChosen("Claude"))
+}
