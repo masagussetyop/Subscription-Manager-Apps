@@ -2,18 +2,6 @@ import SwiftData
 import SwiftUI
 import SubscriptionCore
 
-/// "Hari ini", "5 hari lagi"; further than a month away reads better as a date.
-func relativeDue(_ date: Date, today: Date, _ language: Language) -> String {
-    let days = appCalendar.dateComponents([.day], from: appCalendar.startOfDay(for: today),
-                                          to: appCalendar.startOfDay(for: date)).day ?? 0
-    switch days {
-    case 0: return language.pick("Hari ini", "Today")
-    case 1: return language.pick("Besok", "Tomorrow")
-    case 2...30: return language.pick("\(days) hari lagi", "in \(days) days")
-    default: return shortDate(date, language)
-    }
-}
-
 /// The service's logo, or its initial on a coloured tile while there is none.
 struct Monogram: View {
     let name: String
@@ -168,26 +156,6 @@ extension View {
         } message: {
             Text((message.wrappedValue ?? "") + "\n"
                  + state.t("Isianmu masih ada. Coba simpan lagi.", "What you entered is still here. Try saving again."))
-        }
-    }
-}
-
-extension MethodKind {
-    func label(_ language: Language) -> String {
-        switch self {
-        case .debit: "Debit"
-        case .credit: language == .id ? "Kredit" : "Credit"
-        case .ewallet: "E-wallet"
-        case .other: language == .id ? "Lainnya" : "Other"
-        }
-    }
-
-    var icon: String {
-        switch self {
-        case .debit: "creditcard"
-        case .credit: "creditcard.fill"
-        case .ewallet: "wallet.pass"
-        case .other: "banknote"
         }
     }
 }

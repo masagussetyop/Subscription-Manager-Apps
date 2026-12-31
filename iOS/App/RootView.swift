@@ -31,6 +31,7 @@ struct RootView: View {
     @State private var tab = PhoneTab.summary
 
     var body: some View {
+        @Bindable var state = state
         TabView(selection: $tab) {
             ForEach(PhoneTab.allCases, id: \.self) { item in
                 NavigationStack {
@@ -41,6 +42,10 @@ struct RootView: View {
                 .tag(item)
             }
         }
+        .overlay(alignment: .bottom) { UndoBar().padding(.bottom, 56) }
+        .sheet(isPresented: $state.addingNew, onDismiss: { state.newDate = nil }) {
+            SubscriptionSheet(record: nil, date: state.newDate)
+        }
         .alert(state.t("Ada masalah", "Something went wrong"), isPresented: Binding(
             get: { state.errorMessage != nil }, set: { if !$0 { state.errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
@@ -50,6 +55,10 @@ struct RootView: View {
     }
 
     @ViewBuilder private func screen(_ item: PhoneTab) -> some View {
-        Color.clear
+        switch item {
+        case .summary: SummaryScreen()
+        case .subscriptions: SubscriptionsScreen()
+        case .calendar, .history, .more: Color.clear
+        }
     }
 }

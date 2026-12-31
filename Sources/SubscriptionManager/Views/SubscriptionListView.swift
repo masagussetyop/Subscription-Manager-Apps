@@ -224,24 +224,3 @@ struct SubscriptionListView: View {
             }
     }
 }
-
-extension SubStatus {
-    func label(_ language: Language) -> String {
-        switch self {
-        case .active: language.pick("Aktif", "Active")
-        case .trial: "Trial"
-        case .paused: language.pick("Jeda", "Paused")
-        case .cancelled: language.pick("Berhenti", "Cancelled")
-        }
-    }
-}
-
-extension PaymentType {
-    func label(_ language: Language) -> String {
-        switch self {
-        case .recurring: language.pick("Berulang", "Recurring")
-        case .fixed: language.pick("Berjangka", "Fixed")
-        case .oneTime: language.pick("Sekali bayar", "One-time")
-        }
-    }
-}

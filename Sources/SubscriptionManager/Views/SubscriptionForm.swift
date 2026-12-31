@@ -292,14 +292,3 @@ struct SubscriptionForm: View {
         state.errorMessage = nil
     }
 }
-
-extension BillingCycle {
-    func label(_ language: Language) -> String {
-        switch self {
-        case .weekly: language.pick("Mingguan", "Weekly")
-        case .months(1): language.pick("Bulanan", "Monthly")
-        case .months(let n): language.pick("Tiap \(n) bulan", "Every \(n) months")
-        case .yearly: language.pick("Tahunan", "Yearly")
-        }
-    }
-}

@@ -84,17 +84,6 @@ struct SharingSection: View {
     }
 }
 
-private func dayDate(_ key: String) -> Date? {
-    let parts = key.split(separator: "-").compactMap { Int($0) }
-    guard parts.count == 3 else { return nil }
-    return appCalendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
-}
-
-/// "5 Des" for a stored billing day.
-func dayText(_ key: String, _ language: Language) -> String {
-    dayDate(key).map { shortDate($0, language) } ?? key
-}
-
 /// One person who still owes, with a message ready to paste into a chat.
 struct DebtRow: View {
     let debt: Debt

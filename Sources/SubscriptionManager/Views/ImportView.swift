@@ -79,28 +79,3 @@ struct ImportView: View {
         }
     }
 }
-
-extension ImportField {
-    func label(_ language: Language) -> String {
-        switch self {
-        case .name: language.pick("Nama", "Name")
-        case .account: language.pick("Akun / label", "Account / label")
-        case .price: language.pick("Harga", "Price")
-        case .currency: language.pick("Mata uang", "Currency")
-        case .idrEstimate: language.pick("Perkiraan Rp", "Rupiah estimate")
-        case .cycle: language.pick("Siklus", "Cycle")
-        case .date: language.pick("Tanggal tagih", "Billing date")
-        case .method: language.pick("Metode bayar", "Payment method")
-        case .methodKind: language.pick("Jenis metode", "Method type")
-        case .category: language.pick("Kategori", "Category")
-        case .status: "Status"
-        case .trialEnd: language.pick("Trial berakhir", "Trial ends")
-        case .notes: language.pick("Catatan", "Notes")
-        case .cancelURL: language.pick("Link berhenti", "Cancellation link")
-        case .members: language.pick("Patungan", "Shared with")
-        case .owner: language.pick("Bayar ke", "Pay to")
-        case .type: language.pick("Tipe", "Type")
-        case .paymentCount: language.pick("Jumlah pembayaran", "Number of payments")
-        }
-    }
-}
