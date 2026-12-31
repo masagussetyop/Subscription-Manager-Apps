@@ -46,7 +46,14 @@ The data in these screenshots is made up.
 
 ## Install
 
-There is no ready-made download yet, so the app is built on your Mac. You need macOS 14 or later and Xcode (Swift 6).
+You need macOS 14 or later.
+
+1. Download [SubscriptionManager.dmg](https://github.com/masagussetyop/Subscription-Manager-Apps/releases/latest/download/SubscriptionManager.dmg), open it and drag the app into Applications.
+2. The app is not notarized by Apple, so the first launch is blocked. Open System Settings > Privacy & Security and choose "Open Anyway".
+
+### Build it yourself
+
+You need Xcode (Swift 6). `./scripts/make-dmg.sh` makes the DMG.
 
 1. Get the code:
 
