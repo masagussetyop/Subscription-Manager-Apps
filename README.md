@@ -130,7 +130,7 @@ For the widget, touch and hold the Home Screen, choose **Edit > Add Widget** and
 
 ## Web (beta)
 
-`site/app` is a web version for Windows, Android, iPhone or any browser. It can be installed to the home screen and works offline.
+[Try it here](https://subscription-manager-mac.vercel.app/app/). `site/app` is a web version for Windows, Android, iPhone or any browser. It can be installed to the home screen and works offline.
 
 - Your data stays in the browser. No account, no server. Clearing site data removes it, so save a backup now and then.
 - It reads and writes the same backup file as the Mac app. Importing on the web **replaces** what is there; restoring on the Mac adds and updates.
