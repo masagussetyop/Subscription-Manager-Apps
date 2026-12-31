@@ -50,7 +50,10 @@ struct CalendarDestination: Identifiable, Hashable {
             CalendarDestination(id: "calendar:" + $0.calendarIdentifier, account: $0.source.title, name: $0.title)
         }
         // Some accounts, Google among them, refuse new calendars; saving then reports it.
-        let fresh = store.sources.filter { [.local, .calDAV, .exchange].contains($0.sourceType) }.map {
+        let writable = Set(store.calendars(for: .event).filter(\.allowsContentModifications).map(\.source.sourceIdentifier))
+        let fresh = store.sources.filter {
+            acceptsNewCalendar($0.sourceType, hasWritableCalendar: writable.contains($0.sourceIdentifier))
+        }.map {
             CalendarDestination(id: "new:" + $0.sourceIdentifier, account: $0.title,
                                 name: language.pick("Buat kalender \"Langganan\"", "Create a \"Subscriptions\" calendar"))
         }
@@ -140,6 +143,11 @@ struct CalendarDestination: Identifiable, Hashable {
         return store.events(matching: store.predicateForEvents(withStart: month, end: end, calendars: [calendar]))
             .filter { $0.notes?.contains(calendarEventMark) == true && $0.startDate >= month }
     }
+}
+
+/// Holiday feeds and read-only shares are listed as accounts too, but nothing can be made in them.
+func acceptsNewCalendar(_ type: EKSourceType, hasWritableCalendar: Bool) -> Bool {
+    type == .local || ([.calDAV, .exchange].contains(type) && hasWritableCalendar)
 }
 
 func lastSyncText(_ date: Date?, count: Int, today: Date = Date(), _ language: Language) -> String {

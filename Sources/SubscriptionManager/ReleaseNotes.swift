@@ -9,12 +9,14 @@ struct ReleaseNote {
 
     /// yyyy-MM-dd
     let date: String
+    let version: String
     let features: [Line]
     let fixes: [Line]
 }
 
 let releaseNotes = [
-    ReleaseNote(date: "2026-12-31", features: [
+    ReleaseNote(date: "2026-12-31", version: "0.2.0", features: [
+        .init(id: "Logo untuk iCloud+, Adobe, dan GitHub Copilot tanpa unduhan.", en: "Marks for iCloud+, Adobe and GitHub Copilot without downloading."),
         .init(id: "Yang dihapus bisa diurungkan, atau dipulihkan 30 hari dari Baru dihapus.", en: "Undo a deletion, or restore it for 30 days from Recently deleted."),
         .init(id: "Backup otomatis harian, 7 terakhir disimpan.", en: "A daily automatic backup; the last 7 are kept."),
         .init(id: "Logo pilihan sendiri ikut masuk backup.", en: "Your own logos are included in backups."),
@@ -39,6 +41,8 @@ let releaseNotes = [
         .init(id: "Peringatan saldo metode bayar tidak cukup.", en: "A warning when a method's balance will not cover its charges."),
         .init(id: "Tombol \"sudah dibayar\" di notifikasi, dan pengingat di hari H.", en: "A paid button on reminders, and a same-day reminder."),
     ], fixes: [
+        .init(id: "Daftar kalender tujuan tidak lagi menawarkan akun yang hanya bisa dibaca.", en: "The calendar list no longer offers read-only accounts."),
+        .init(id: "Ruang kosong di halaman Baru dihapus dihilangkan.", en: "No more empty space in Recently deleted."),
         .init(id: "Ikon app dan ikon menu bar baru.", en: "New app icon and menu bar icon."),
         .init(id: "Halaman metode pembayaran dirapikan.", en: "A tidier payment methods page."),
         .init(id: "Tambah dan ubah metode pembayaran lewat form seperti langganan.", en: "Payment methods are added and edited in a form, like subscriptions."),
@@ -52,7 +56,7 @@ let releaseNotes = [
         .init(id: "Ekspor dan impor CSV lebih lengkap.", en: "Fuller CSV export and import."),
         .init(id: "Muncul peringatan kalau data gagal dibuka atau disimpan.", en: "A warning when data cannot be opened or saved."),
     ]),
-    ReleaseNote(date: "2026-12-30", features: [
+    ReleaseNote(date: "2026-12-30", version: "0.1.0", features: [
         .init(id: "Versi pertama: langganan, metode bayar, ringkasan, menu bar, dan pengingat.", en: "First version: subscriptions, payment methods, summary, menu bar and reminders."),
         .init(id: "Impor dan ekspor CSV.", en: "CSV import and export."),
         .init(id: "Bahasa Indonesia dan Inggris.", en: "Indonesian and English."),

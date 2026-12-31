@@ -39,7 +39,8 @@ struct Monogram: View {
     private var initial: some View {
         let palette: [Color] = [.blue, .indigo, .purple, .pink, .red, .orange, .green, .teal]
         let index = name.lowercased().unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 9973 }
-        return Text(name.prefix(1).uppercased())
+        let mark = serviceSymbol(name).map { Text(Image(systemName: $0)) } ?? Text(name.prefix(1).uppercased())
+        return mark
             .font(.system(size: size * 0.45, weight: .semibold, design: .rounded))
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, maxHeight: .infinity)

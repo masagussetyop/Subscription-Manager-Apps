@@ -4,6 +4,17 @@ import SubscriptionCore
 /// Where a payment method's own picture is kept; by id, so renaming it keeps the picture.
 func methodLogoKey(_ id: UUID) -> String { "method-\(id.uuidString)" }
 
+/// Which shipped picture a service uses; some are sold under another product's name.
+func bundledSlug(_ name: String) -> String {
+    let slug = logoSlug(name)
+    return ["github-copilot": "github"][slug] ?? slug
+}
+
+/// A symbol for well-known services that ship without a picture, instead of a bare letter.
+func serviceSymbol(_ name: String) -> String? {
+    ["icloud": "icloud.fill", "adobe-creative-cloud": "paintpalette.fill"][logoSlug(name)]
+}
+
 /// Logo lookup order: chosen by the user, shipped in the app, saved on disk, then one App Store search.
 @MainActor @Observable final class LogoStore {
     typealias Fetch = @Sendable (String) async -> Data?
@@ -29,7 +40,7 @@ func methodLogoKey(_ id: UUID) -> String { "method-\(id.uuidString)" }
         let slug = logoSlug(name)
         guard !slug.isEmpty, images[slug] == nil else { return }
         let saved = folder.appending(path: "\(slug).png")
-        let bundled = Bundle.main.url(forResource: slug, withExtension: "png", subdirectory: "Logos")
+        let bundled = Bundle.main.url(forResource: bundledSlug(name), withExtension: "png", subdirectory: "Logos")
         images[slug] = [chosenFile(slug), bundled, saved].lazy.compactMap { $0.flatMap { NSImage(contentsOf: $0) } }.first
     }
 

@@ -34,7 +34,13 @@ struct TrashView: View {
     @State private var entries: [Trash.Entry] = []
 
     var body: some View {
-        NavigationStack {
+        // A plain stack: a NavigationStack leaves an empty band above its title in a Mac sheet.
+        VStack(spacing: 0) {
+            Text(state.t("Baru dihapus", "Recently deleted"))
+                .font(.headline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+            Divider()
             Group {
                 if entries.isEmpty {
                     ContentUnavailableView(state.t("Tidak ada yang dihapus", "Nothing deleted"), systemImage: "trash",
@@ -57,10 +63,14 @@ struct TrashView: View {
                     }
                 }
             }
-            .navigationTitle(state.t("Baru dihapus", "Recently deleted"))
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button(state.t("Selesai", "Done")) { dismiss() } }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Divider()
+            HStack {
+                Spacer()
+                Button(state.t("Selesai", "Done")) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
             }
+            .padding(16)
         }
         .frame(width: 520, height: 420)
         .onAppear { entries = state.trash.entries() }
