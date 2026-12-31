@@ -35,14 +35,18 @@ struct SettingsView: View {
                         .multilineTextAlignment(.trailing)
                         .frame(width: 180)
                 } label: {
-                    Text(state.t("Nama panggilan", "Nickname"))
-                    Text(state.t("Dipakai untuk sapaan di Ringkasan.", "Used to greet you in Summary."))
+                    SettingLabel("person.fill", .blue, state.t("Nama panggilan", "Nickname"),
+                                 state.t("Dipakai untuk sapaan di Ringkasan.", "Used to greet you in Summary."))
                 }
-                Picker(state.t("Bahasa", "Language"), selection: $state.language) {
+                Picker(selection: $state.language) {
                     Text("Bahasa Indonesia").tag(Language.id)
                     Text("English").tag(Language.en)
+                } label: {
+                    SettingLabel("globe", .indigo, state.t("Bahasa", "Language"))
                 }
-                Toggle(state.t("Buka saat login", "Open at login"), isOn: Binding(get: { atLogin }, set: setLogin))
+                Toggle(isOn: Binding(get: { atLogin }, set: setLogin)) {
+                    SettingLabel("power", .gray, state.t("Buka saat login", "Open at login"))
+                }
             }
 
             calendarSection
@@ -55,15 +59,15 @@ struct SettingsView: View {
                         .frame(width: 130)
                         .onChange(of: budgetText) { _, new in setBudget(new) }
                 } label: {
-                    Text(state.t("Anggaran per bulan", "Monthly budget") + " (\(budgetCurrency))")
-                    Text(state.t("Peringatan di Ringkasan kalau terlewati.", "Summary warns when you go over."))
+                    SettingLabel("banknote.fill", .green, state.t("Anggaran per bulan", "Monthly budget") + " (\(budgetCurrency))",
+                                 state.t("Peringatan di Ringkasan kalau terlewati.", "Summary warns when you go over."))
                 }
                 Picker(selection: $checkEvery) {
                     Text(state.t("Tidak pernah", "Never")).tag(0)
                     ForEach([30, 60, 90, 180], id: \.self) { Text(state.t("\($0) hari", "\($0) days")).tag($0) }
                 } label: {
-                    Text(state.t("Tanya \"masih dipakai?\"", "Ask \"still using it?\""))
-                    Text(state.t("Muncul di Ringkasan setelah selang waktu ini.", "Shows in Summary after this long."))
+                    SettingLabel("questionmark.circle.fill", .teal, state.t("Tanya \"masih dipakai?\"", "Ask \"still using it?\""),
+                                 state.t("Muncul di Ringkasan setelah selang waktu ini.", "Shows in Summary after this long."))
                 }
             }
 
@@ -78,20 +82,20 @@ struct SettingsView: View {
                         }
                     }
                 } label: {
-                    Text(state.t("Kapan diingatkan", "When to remind"))
-                    Text(offsets.isEmpty ? state.t("Tidak ada pengingat.", "No reminders.")
-                                         : state.t("Sebelum dan saat tagihan.", "Before and on the charge date."))
+                    SettingLabel("bell.fill", .red, state.t("Kapan diingatkan", "When to remind"),
+                                 offsets.isEmpty ? state.t("Tidak ada pengingat.", "No reminders.")
+                                                 : state.t("Sebelum dan saat tagihan.", "Before and on the charge date."))
                 }
                 Picker(selection: $hour) {
                     ForEach(0..<24, id: \.self) { Text(String(format: "%02d.00", $0)).tag($0) }
                 } label: {
-                    Text(state.t("Jam pengingat", "Reminder time"))
+                    SettingLabel("clock.fill", .orange, state.t("Jam pengingat", "Reminder time"))
                 }
                 LabeledContent {
                     Button(state.t("Kirim", "Send")) { state.scheduler.sendTest(language: state.language) }
                 } label: {
-                    Text(state.t("Notifikasi uji", "Test notification"))
-                    Text(state.t("Pastikan pengingat bisa muncul di Mac ini.", "Check that reminders can appear on this Mac."))
+                    SettingLabel("paperplane.fill", .blue, state.t("Notifikasi uji", "Test notification"),
+                                 state.t("Pastikan pengingat bisa muncul di Mac ini.", "Check that reminders can appear on this Mac."))
                 }
             }
 
@@ -99,31 +103,28 @@ struct SettingsView: View {
                 Picker(selection: $state.currency) {
                     ForEach(commonCurrencies, id: \.self) { Text($0) }
                 } label: {
-                    Text(state.t("Mata uang utama", "Default currency"))
-                    Text(state.t("Dipakai untuk total dan langganan baru.", "Used for totals and new subscriptions."))
+                    SettingLabel("dollarsign.circle.fill", .green, state.t("Mata uang utama", "Default currency"),
+                                 state.t("Dipakai untuk total dan langganan baru.", "Used for totals and new subscriptions."))
                 }
                 Toggle(isOn: $autoRates) {
-                    Text(state.t("Perbarui kurs otomatis", "Update exchange rates automatically"))
-                    Text(state.t("Dari frankfurter.dev, tanpa mengirim data kamu.", "From frankfurter.dev, without sending your data."))
+                    SettingLabel("arrow.triangle.2.circlepath", .mint, state.t("Perbarui kurs otomatis", "Update exchange rates automatically"),
+                                 state.t("Dari frankfurter.dev, tanpa mengirim data kamu.", "From frankfurter.dev, without sending your data."))
                 }
                 LabeledContent {
                     Button(state.t("Perbarui", "Update")) { Task { await state.rates.refresh(force: true) } }
                         .disabled(!autoRates)
                 } label: {
-                    Text(state.t("Kurs terakhir", "Latest rates"))
-                    if state.rates.failed {
-                        Text(state.t("Gagal memperbarui. Cek koneksi internet.", "Could not update. Check your connection."))
-                            .foregroundStyle(.red)
-                    } else {
-                        Text(ratesDate)
-                    }
+                    SettingLabel("chart.line.uptrend.xyaxis", .cyan, state.t("Kurs terakhir", "Latest rates"),
+                                 state.rates.failed ? state.t("Gagal memperbarui. Cek koneksi internet.", "Could not update. Check your connection.")
+                                                    : ratesDate,
+                                 warning: state.rates.failed)
                 }
             }
 
             Section(state.t("Logo", "Logos")) {
                 Toggle(isOn: $downloadLogos) {
-                    Text(state.t("Unduh logo dari App Store", "Download logos from the App Store"))
-                    Text(state.t("Nama layanan, bank, atau dompet dikirim ke Apple.", "The service, bank or wallet name is sent to Apple."))
+                    SettingLabel("photo.fill", .purple, state.t("Unduh logo dari App Store", "Download logos from the App Store"),
+                                 state.t("Nama layanan, bank, atau dompet dikirim ke Apple.", "The service, bank or wallet name is sent to Apple."))
                 }
             }
 
@@ -131,27 +132,27 @@ struct SettingsView: View {
                 LabeledContent {
                     Button(state.t("Simpan…", "Save…"), action: saveBackup)
                 } label: {
-                    Text(state.t("Backup", "Back up"))
-                    Text(state.t("Semua langganan, metode bayar, dan centang dalam satu file.",
+                    SettingLabel("externaldrive.fill", .blue, state.t("Backup", "Back up"),
+                                 state.t("Semua langganan, metode bayar, dan centang dalam satu file.",
                                  "Every subscription, payment method and tick in one file."))
                 }
                 LabeledContent {
                     Button(state.t("Pulihkan…", "Restore…"), action: openBackup)
                 } label: {
-                    Text(state.t("Pulihkan dari backup", "Restore from a backup"))
-                    Text(state.t("Menambah dan memperbarui, tidak menghapus.", "Adds and updates, never deletes."))
+                    SettingLabel("arrow.counterclockwise", .orange, state.t("Pulihkan dari backup", "Restore from a backup"),
+                                 state.t("Menambah dan memperbarui, tidak menghapus.", "Adds and updates, never deletes."))
                 }
                 LabeledContent {
                     Button(state.t("Impor…", "Import…")) { choosingFile = true }
                 } label: {
-                    Text(state.t("Impor CSV", "Import CSV"))
-                    Text(state.t("Pindahkan catatan dari Google Sheet atau file lain.", "Bring in records from Google Sheets or another file."))
+                    SettingLabel("square.and.arrow.down.fill", .green, state.t("Impor CSV", "Import CSV"),
+                                 state.t("Pindahkan catatan dari Google Sheet atau file lain.", "Bring in records from Google Sheets or another file."))
                 }
                 LabeledContent {
                     Button(state.t("Ekspor…", "Export…"), action: export)
                 } label: {
-                    Text(state.t("Ekspor CSV", "Export CSV"))
-                    Text(state.t("Simpan salinan semua langganan.", "Save a copy of every subscription."))
+                    SettingLabel("square.and.arrow.up.fill", .indigo, state.t("Ekspor CSV", "Export CSV"),
+                                 state.t("Simpan salinan semua langganan.", "Save a copy of every subscription."))
                 }
             }
 
@@ -159,11 +160,15 @@ struct SettingsView: View {
                 LabeledContent {
                     Button(state.t("Lihat", "View")) { showingNews = true }
                 } label: {
-                    Text(state.t("Yang baru", "What's new"))
-                    Text(state.t("Catatan fitur dan pembenahan.", "Features and improvements by date."))
+                    SettingLabel("sparkles", .yellow, state.t("Yang baru", "What's new"),
+                                 state.t("Catatan fitur dan pembenahan.", "Features and improvements by date."))
                 }
                 if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
-                    LabeledContent(state.t("Versi", "Version"), value: version)
+                    LabeledContent {
+                        Text(version)
+                    } label: {
+                        SettingLabel("info.circle.fill", .gray, state.t("Versi", "Version"))
+                    }
                 }
             }
         }
@@ -272,23 +277,28 @@ struct SettingsView: View {
         let sync = state.calendarSync
         return Section(state.t("Kalender", "Calendar")) {
             Toggle(isOn: Binding(get: { sync.enabled }, set: setCalendarSync)) {
-                Text(state.t("Sinkronkan tagihan ke kalender", "Copy charges to a calendar"))
-                Text(state.t("Satu arah. Nama layanan dan harga tersimpan di akun kalender itu.",
-                             "One way. Service names and prices are stored in that calendar account."))
+                SettingLabel("calendar", .red, state.t("Sinkronkan tagihan ke kalender", "Copy charges to a calendar"),
+                             state.t("Satu arah. Nama layanan dan harga tersimpan di akun kalender itu.",
+                                     "One way. Service names and prices are stored in that calendar account."))
             }
             if sync.enabled {
-                Picker(state.t("Kalender tujuan", "Destination"), selection: Binding(get: { sync.destination }, set: choose)) {
+                Picker(selection: Binding(get: { sync.destination }, set: choose)) {
                     Text(state.t("Pilih…", "Choose…")).tag("")
                     ForEach(sync.destinations) { Text("\($0.account): \($0.name)").tag($0.id) }
+                } label: {
+                    SettingLabel("tray.full.fill", .blue, state.t("Kalender tujuan", "Destination"))
                 }
-                LabeledContent(state.t("Terakhir sinkron", "Last synced"),
-                               value: lastSyncText(sync.lastSync, count: sync.lastCount, state.language))
+                LabeledContent {
+                    Text(lastSyncText(sync.lastSync, count: sync.lastCount, state.language))
+                } label: {
+                    SettingLabel("clock.arrow.circlepath", .teal, state.t("Terakhir sinkron", "Last synced"))
+                }
                 LabeledContent {
                     Button(state.t("Tambah akun…", "Add account…")) { sync.openAccounts() }
                 } label: {
-                    Text(state.t("Google, iCloud, atau Outlook", "Google, iCloud or Outlook"))
-                    Text(state.t("Ditambahkan di System Settings, lalu nyalakan Calendars.",
-                                 "Added in System Settings, with Calendars turned on."))
+                    SettingLabel("person.crop.circle.badge.plus", .indigo, state.t("Google, iCloud, atau Outlook", "Google, iCloud or Outlook"),
+                                 state.t("Ditambahkan di System Settings, lalu nyalakan Calendars.",
+                                         "Added in System Settings, with Calendars turned on."))
                 }
             }
             if let problem = sync.problem {
@@ -344,5 +354,39 @@ struct SettingsView: View {
             state.errorMessage = state.t("Gagal mengubah pengaturan login", "Could not change the login setting") + ": \(error.localizedDescription)"
         }
         atLogin = SMAppService.mainApp.status == .enabled
+    }
+}
+
+/// A setting's title and explanation beside a coloured tile, as in System Settings.
+private struct SettingLabel: View {
+    let icon: String
+    let color: Color
+    let title: String
+    var subtitle: String?
+    var warning = false
+
+    init(_ icon: String, _ color: Color, _ title: String, _ subtitle: String? = nil, warning: Bool = false) {
+        self.icon = icon
+        self.color = color
+        self.title = title
+        self.subtitle = subtitle
+        self.warning = warning
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 26, height: 26)
+                .background(color.gradient, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                if let subtitle {
+                    Text(subtitle).font(.subheadline).foregroundStyle(warning ? Color.red : Color.secondary)
+                }
+            }
+        }
     }
 }

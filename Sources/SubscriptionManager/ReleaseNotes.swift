@@ -42,6 +42,7 @@ let releaseNotes = [
         .init(id: "Susunan Ringkasan dirapikan.", en: "A tidier Summary layout."),
         .init(id: "Halaman Riwayat dirapikan.", en: "A tidier History page."),
         .init(id: "Ikon di menu Ubah dan Hapus.", en: "Icons in the Edit and Delete menu."),
+        .init(id: "Ikon di tiap baris Pengaturan.", en: "Icons on every row in Settings."),
         .init(id: "Pemilih tanggal lebih lega.", en: "A roomier date picker."),
         .init(id: "Pengaturan disusun ulang dengan penjelasan singkat.", en: "Settings reorganised with short explanations."),
         .init(id: "Tanggal tidak bergeser saat zona waktu berubah.", en: "Dates no longer shift when the time zone changes."),
