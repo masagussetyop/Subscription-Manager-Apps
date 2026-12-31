@@ -16,3 +16,4 @@ jobs:
       - uses: actions/checkout@v4
       - run: swift --version
       - run: swift test
+      - run: xcodebuild -project iOS/SubscriptionManager.xcodeproj -scheme SubscriptionManager -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
