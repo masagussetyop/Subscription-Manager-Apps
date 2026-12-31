@@ -103,6 +103,19 @@ Download the latest DMG and replace the app. Your data is kept outside it.
 
 Turn off **Open at login** in Settings, quit the app from its menu bar icon and move it to the Trash. To remove your data too, delete `~/Library/Application Support/SubscriptionManager`. This cannot be undone, so save a backup first if you might want it.
 
+## iPhone
+
+An iPhone version (iOS 17 or later) is built from source; there is no download.
+
+1. Open `iOS/SubscriptionManager.xcodeproj` in Xcode.
+2. In **Signing & Capabilities**, sign in with your Apple ID and pick your personal team. If Xcode says the bundle identifier is taken, change it to one of your own.
+3. Connect the iPhone, choose it as the destination and press **Run**.
+4. On the iPhone, turn on **Developer Mode** and trust your developer profile when asked.
+
+With a free Apple ID the app stops opening after 7 days. Run it again from Xcode; your data stays.
+
+The two apps do not sync. To move data, send a backup from one (**Settings > Data** on the Mac, **More > Data** on the iPhone), for example over AirDrop, and restore it on the other. Restoring adds and updates, it never deletes. The iPhone version has no widget and no calendar sync.
+
 ## Import from a spreadsheet
 
 Export your sheet as CSV, then use **Settings > Import CSV**. You can match the columns and preview the result before anything is added. These headers are recognised automatically:
