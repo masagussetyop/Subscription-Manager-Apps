@@ -22,7 +22,7 @@ Melihat dan mencatat langganan dari iPhone, dengan hitungan yang sama persis den
 ## Susunan kode
 
 - `SubscriptionCore` tetap apa adanya.
-- Penyimpanan, backup, keadaan app, draf form, logo, dan jadwal notifikasi dipindah ke target bersama yang dipakai Mac dan iPhone. Bagian khusus platform (gambar, panel file, clipboard) dibedakan dengan `#if os`.
+- Penyimpanan, backup, keadaan app, draf form, logo, dan jadwal notifikasi dipakai iPhone lewat referensi file yang sama (tanpa pustaka baru). Bagian khusus platform dibedakan dengan `#if os`.
 - Proyek Xcode di `iOS/` untuk app iPhone, memakai paket Swift ini.
 - Perilaku app Mac tidak berubah. Semua tes lama harus tetap lulus.
 
