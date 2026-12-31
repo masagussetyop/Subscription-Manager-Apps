@@ -15,6 +15,12 @@ struct ReleaseNote {
 }
 
 let releaseNotes = [
+    ReleaseNote(date: "2026-12-31", version: "0.4.0", features: [
+        .init(id: "Lewati tagihan yang tidak pernah ditagih, tanpa memotong saldo. Bisa dikembalikan dari form langganan.", en: "Skip a charge that was never billed, without touching the balance. Bring it back from the subscription's form."),
+    ], fixes: [
+        .init(id: "Centang cicilan yang pernah dijeda ikut pindah saat tanggal tagih diubah.", en: "Ticks on a once-paused installment follow a changed billing date."),
+        .init(id: "Cicilan yang dijeda atau dihentikan menampilkan jumlah pembayaran yang benar.", en: "A paused or stopped installment shows the right payment count."),
+    ]),
     ReleaseNote(date: "2026-12-31", version: "0.3.4", features: [], fixes: [
         .init(id: "Bulan jeda tidak lagi menghabiskan jatah pembayaran cicilan.", en: "Paused months no longer use up a fixed number of payments."),
         .init(id: "Tagihan yang jatuh tempo sebelum dijeda atau dihentikan tetap tampil sampai dibayar.", en: "What fell due before a pause or stop stays listed until paid."),
