@@ -39,10 +39,12 @@ public func nextChargeDate(for sub: SubscriptionInfo, onOrAfter day: Date, calen
 
 /// Which payment of a fixed subscription `today` is at: how many billing days have come, up to the total.
 public func paymentNumber(_ sub: SubscriptionInfo, today: Date, calendar: Calendar) -> Int {
+    // With no record of when it stopped, only what was ticked is known.
+    guard let source = asBilled(sub, calendar: calendar) else { return min(sub.paidDays.count, sub.paymentCount) }
     var cursor = calendar.startOfDay(for: sub.status == .trial ? (sub.trialEnd ?? sub.anchor) : sub.anchor)
-    let now = calendar.startOfDay(for: today)
+    let now = min(calendar.startOfDay(for: today), source.last)
     var count = 0
-    while count < sub.paymentCount, let date = nextChargeDate(for: sub, onOrAfter: cursor, calendar: calendar), date <= now {
+    while count < sub.paymentCount, let date = nextChargeDate(for: source.sub, onOrAfter: cursor, calendar: calendar), date <= now {
         if sub.owes(dayKey(date, calendar: calendar)) { count += 1 }
         guard let following = calendar.date(byAdding: .day, value: 1, to: date) else { break }
         cursor = following

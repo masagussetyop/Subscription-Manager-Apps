@@ -102,7 +102,11 @@ struct ChargeRow: View {
                     .font(.footnote).foregroundStyle(late ? Color.red : Color.secondary)
             }
             Spacer(minLength: 8)
-            Amount(money: charge.money)
+            // Stacked, so the detail on the left keeps its width.
+            VStack(alignment: .trailing, spacing: 4) {
+                Amount(money: charge.money)
+                if late { SkipButton(charge: charge, records: records) }
+            }
         }
         .opacity(paid ? 0.55 : 1)
     }

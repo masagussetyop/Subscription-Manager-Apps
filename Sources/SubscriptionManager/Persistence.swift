@@ -76,6 +76,8 @@ import SubscriptionCore
     var pauses: [String] = []
     /// "until=amount currency" for earlier prices.
     var oldPrices: [String] = []
+    /// Billing days dismissed as never charged.
+    var skippedDays: [String] = []
 
     init() { createdAt = Date() }
 
@@ -87,6 +89,7 @@ import SubscriptionCore
             status: SubStatus(rawValue: statusRaw) ?? .active,
             trialEnd: trialEnd.map { localDay($0, calendar: appCalendar) }, notes: notes, cancelURL: cancelURL)
         info.paidDays = Set(paidDays)
+        info.skippedDays = Set(skippedDays)
         for entry in paidAmounts {
             let parts = entry.split(whereSeparator: { $0 == "=" || $0 == " " }).map(String.init)
             guard parts.count == 3, let amount = Decimal(string: parts[1], locale: Locale(identifier: "en_US_POSIX")) else { continue }
@@ -136,6 +139,12 @@ import SubscriptionCore
             method.balance = balance + value
             deducted.removeAll { $0 == entry }
         }
+    }
+
+    /// Dismisses one unpaid charge. Nothing is recorded as paid and no balance moves.
+    func skip(_ date: Date) {
+        let key = dayKey(date, calendar: appCalendar)
+        if !paidDays.contains(key), !skippedDays.contains(key) { skippedDays.append(key) }
     }
 
     /// The day after a trial ends it is an ordinary paid subscription. True when it changed.
@@ -201,7 +210,7 @@ import SubscriptionCore
     /// Ticks, amounts and member payments are filed by billing day, so they move with it.
     func moveTicks() {
         let members = memberPayments.compactMap { $0.split(separator: "=").first?.split(separator: "|").last.map(String.init) }
-        let moves = movedDays(Set(paidDays).union(members), to: info, calendar: appCalendar)
+        let moves = movedDays(Set(paidDays).union(members).union(skippedDays), to: info, calendar: appCalendar)
         guard !moves.isEmpty else { return }
         func moved(_ entry: String) -> String {
             let parts = entry.split(separator: "=", maxSplits: 1).map(String.init)
@@ -209,6 +218,7 @@ import SubscriptionCore
             return day + "=" + parts[1]
         }
         paidDays = paidDays.map { moves[$0] ?? $0 }
+        skippedDays = skippedDays.map { moves[$0] ?? $0 }
         paidAmounts = paidAmounts.map(moved)
         deducted = deducted.map(moved)
         memberPayments = memberPayments.map { entry in

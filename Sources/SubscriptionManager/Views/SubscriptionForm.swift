@@ -17,6 +17,7 @@ struct SubscriptionForm: View {
     @State private var typingCategory = false
     @State private var failure: String?
     @State private var keepOldPrice = true
+    @State private var restoreSkipped = false
     @State private var logoFailure: String?
     @State private var service: String
 
@@ -235,6 +236,9 @@ struct SubscriptionForm: View {
                     TextField(state.t("Nama kategori", "Category name"), text: $draft.category)
                 }
                 TextField(state.t("Link untuk berhenti", "Cancellation link"), text: $draft.cancelURL, prompt: Text("https://"))
+                if let skipped = record?.skippedDays.count, skipped > 0 {
+                    Toggle(state.t("Kembalikan \(skipped) tagihan yang dilewati", "Bring back \(skipped) skipped charges"), isOn: $restoreSkipped)
+                }
                 TextField(state.t("Catatan", "Notes"), text: $draft.notes, axis: .vertical)
             }
         }
@@ -296,6 +300,7 @@ struct SubscriptionForm: View {
         }
         let target = record ?? SubscriptionRecord()
         if record == nil { context.insert(target) }
+        if restoreSkipped { target.skippedDays = [] }
         target.apply(info, method: method, keepOldPrice: keepOldPrice)
         if state.save(context) { return dismiss() }
         // Stay open with what was typed, and undo the half-made records so a retry does not double them.

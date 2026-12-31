@@ -213,3 +213,21 @@ private actor Counter {
     record.setStatus(.active, today: date(4, 1))
     #expect(record.info.stoppedOn == "")
 }
+
+@MainActor @Test func skippingLeavesTheBalanceAloneAndSurvivesABackup() throws {
+    let container = try makeContainer(inMemory: true)
+    let method = PaymentMethodRecord(name: "BCA", kind: .debit)
+    container.mainContext.insert(method)
+    method.setBalance(1000, currency: "IDR")
+    let record = saved(container, method: method)
+    let before = try Backup.read(Backup.make(container.mainContext, trackingSince: date(1, 1)))
+    record.skip(date(1, 5))
+    #expect(record.info.skippedDays == ["2027-01-05"])
+    #expect(method.balance == 1000)
+    let after = try Backup.read(Backup.make(container.mainContext, trackingSince: date(1, 1)))
+    try before.restore(into: container.mainContext)
+    #expect(record.skippedDays == ["2027-01-05"])
+    record.skippedDays = []
+    try after.restore(into: container.mainContext)
+    #expect(record.skippedDays == ["2027-01-05"])
+}

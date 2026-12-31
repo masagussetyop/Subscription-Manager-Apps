@@ -89,6 +89,8 @@ public struct SubscriptionInfo: Hashable, Sendable {
     public var oldPrices: [OldPrice] = []
     /// The day it was paused or stopped, while it still is; empty when unknown.
     public var stoppedOn = ""
+    /// Billing days dismissed as never charged.
+    public var skippedDays: Set<String> = []
     /// When it was added here; nil for records older than overdue tracking.
     public var trackedFrom: Date?
     /// When it was last confirmed as still in use.

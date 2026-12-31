@@ -43,6 +43,7 @@ struct Backup: Codable {
         var pausedOn: String?
         var pauses: [String]?
         var oldPrices: [String]?
+        var skippedDays: [String]?
     }
 
     struct NewerVersion: LocalizedError {
@@ -156,6 +157,7 @@ struct Backup: Codable {
             record.pausedOn = sub.pausedOn ?? record.pausedOn
             if ![SubStatus.paused.rawValue, SubStatus.cancelled.rawValue].contains(record.statusRaw) { record.pausedOn = "" }
             record.pauses = Set(record.pauses).union(sub.pauses ?? []).sorted()
+            record.skippedDays = Set(record.skippedDays).union(sub.skippedDays ?? []).sorted()
             let restoredPrices = sub.oldPrices ?? []
             let dates = Set(restoredPrices.compactMap { $0.split(separator: "=").first })
             record.oldPrices = (restoredPrices + record.oldPrices.filter { entry in
@@ -186,7 +188,7 @@ extension Backup {
             Subscription(id: record.id, name: record.name, price: record.price, currency: record.currency, idrEstimate: record.idrEstimate,
                          cycleMonths: record.cycleMonths, anchor: record.anchor, methodID: record.method?.id, category: record.category,
                          status: record.statusRaw, trialEnd: record.trialEnd, notes: record.notes, cancelURL: record.cancelURL,
-                         paidDays: record.paidDays, createdAt: record.createdAt, deducted: record.deducted, paidAmounts: record.paidAmounts, checkedAt: record.checkedAt, account: record.account, membersData: record.membersData, memberPayments: record.memberPayments, type: record.typeRaw, paymentCount: record.paymentCount, owner: record.ownerName, pausedOn: record.pausedOn, pauses: record.pauses, oldPrices: record.oldPrices)
+                         paidDays: record.paidDays, createdAt: record.createdAt, deducted: record.deducted, paidAmounts: record.paidAmounts, checkedAt: record.checkedAt, account: record.account, membersData: record.membersData, memberPayments: record.memberPayments, type: record.typeRaw, paymentCount: record.paymentCount, owner: record.ownerName, pausedOn: record.pausedOn, pauses: record.pauses, oldPrices: record.oldPrices, skippedDays: record.skippedDays)
         }
         let keys = methods.map { methodLogoKey($0.id) } + subscriptions.map(\.name)
         let chosen = keys.compactMap { key in logos?.chosenData(key).map { (key, $0) } }

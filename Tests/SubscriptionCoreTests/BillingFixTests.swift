@@ -141,3 +141,38 @@ private func stopped(_ status: SubStatus, on day: String) -> SubscriptionInfo {
     let owed = debts(for: [sub], today: date(6, 10), calendar: cal)
     #expect(owed.map(\.days) == [["2027-01-05", "2027-02-05"]])
 }
+
+@Test func aSkippedChargeIsNotAskedFor() {
+    var sub = netflix()
+    sub.skippedDays = ["2027-02-05"]
+    sub.members = [Member(name: "Budi", since: date(1, 1))]
+    #expect(charges(for: [sub], from: date(1, 1), through: date(3, 31), calendar: cal).map { dayKey($0.date, calendar: cal) }
+            == ["2027-01-05", "2027-03-05"])
+    #expect(debts(for: [sub], today: date(3, 10), calendar: cal).first?.days == ["2027-01-05", "2027-03-05"])
+}
+
+@Test func aSkippedInstallmentIsStillToBePaid() {
+    var sub = netflix()
+    sub.type = .fixed
+    sub.paymentCount = 3
+    sub.skippedDays = ["2027-02-05"]
+    #expect(charges(for: [sub], from: date(1, 1), through: date(12, 31), calendar: cal).map { dayKey($0.date, calendar: cal) }
+            == ["2027-01-05", "2027-03-05", "2027-04-05"])
+}
+
+@Test func ticksBeyondAnExtendedInstallmentStillMove() {
+    var sub = installment()
+    sub.anchor = date(1, 10)
+    #expect(movedDays(["2027-09-05"], to: sub, calendar: cal) == ["2027-09-05": "2027-09-10"])
+}
+
+@Test func aStoppedInstallmentShowsHowFarItGot() {
+    var sub = stopped(.paused, on: "2027-03-01")
+    sub.type = .fixed
+    sub.paymentCount = 6
+    #expect(paymentNumber(sub, today: date(6, 10), calendar: cal) == 2)
+    // With no record of when it stopped, only what was ticked is known.
+    sub.stoppedOn = ""
+    sub.paidDays = ["2027-01-05"]
+    #expect(paymentNumber(sub, today: date(6, 10), calendar: cal) == 1)
+}

@@ -254,6 +254,26 @@ struct PaidToggle: View {
     }
 }
 
+/// For an unpaid charge that was never billed. It can be brought back from the subscription's form.
+struct SkipButton: View {
+    let charge: Charge
+    let records: [SubscriptionRecord]
+    @Environment(AppState.self) private var state
+    @Environment(\.modelContext) private var context
+
+    var body: some View {
+        Button(state.t("Lewati", "Skip")) {
+            guard let record = records.first(where: { $0.id == charge.sub.id }) else { return }
+            record.skip(charge.date)
+            state.save(context)
+        }
+        .buttonStyle(.borderless)
+        .font(.subheadline)
+        .help(state.t("Tidak ditagih. Saldo tidak berubah.", "Never charged. The balance stays."))
+        .accessibilityLabel(state.t("Lewati", "Skip") + ": " + charge.sub.title)
+    }
+}
+
 /// Days before a charge to send a reminder; 0 is the day itself.
 let reminderChoices = [7, 3, 1, 0]
 

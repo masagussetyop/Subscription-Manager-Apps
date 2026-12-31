@@ -195,6 +195,7 @@ struct SummaryView: View {
                         .font(.subheadline).foregroundStyle(late ? Color.red : Color.secondary)
                 }
                 Spacer()
+                if late { SkipButton(charge: charge, records: records) }
                 Text(formatMoney(charge.money)).monospacedDigit()
             }
             .opacity(paid ? 0.55 : 1)

@@ -35,7 +35,7 @@ A macOS menu bar app, with an iPhone companion, that tracks your subscriptions, 
 - Reminders 7, 3 and 1 day before a charge and on the day itself. Pick which ones, and at what hour.
 - Charges are grouped per card and date, with a **Mark as paid** button on the notification.
 - Tick what you have paid. Ticked charges are no longer counted or reminded.
-- Unticked charges from earlier months stay listed as **Overdue**.
+- Unticked charges from earlier months stay listed as **Overdue**. **Skip** the ones that were never charged; the balance does not move.
 
 ### Money
 

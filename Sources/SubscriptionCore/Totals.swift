@@ -24,9 +24,9 @@ public struct MethodNeed: Hashable, Sendable {
 }
 
 extension SubscriptionInfo {
-    /// False for an unticked day inside a pause.
+    /// False for an unticked day that was skipped or fell inside a pause.
     func owes(_ day: String) -> Bool {
-        paidDays.contains(day) || !pauses.contains { day >= $0.from && day < $0.to }
+        paidDays.contains(day) || !skippedDays.contains(day) && !pauses.contains { day >= $0.from && day < $0.to }
     }
 }
 
@@ -50,6 +50,9 @@ public func movedDays(_ days: Set<String>, to sub: SubscriptionInfo, calendar: C
     var probe = sub
     probe.status = .active
     probe.pauses = []
+    probe.skippedDays = []
+    // An installment pushed back by pauses has charges past its count, so ticks there need a target too.
+    if probe.type == .fixed { probe.type = .recurring }
     var taken = days
     var moves: [String: String] = [:]
     for day in days.sorted() {
