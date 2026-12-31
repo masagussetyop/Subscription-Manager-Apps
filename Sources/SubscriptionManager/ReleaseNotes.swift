@@ -15,6 +15,18 @@ struct ReleaseNote {
 }
 
 let releaseNotes = [
+    ReleaseNote(date: "2026-12-31", version: "0.3.1", features: [
+        .init(id: "Saat harga diubah, tagihan lama bisa tetap memakai harga lama.", en: "When a price changes, earlier charges can keep the old one."),
+        .init(id: "Backup ikut membawa pengaturan.", en: "Backups now carry your settings."),
+        .init(id: "iPhone bisa memulihkan backup otomatis harian.", en: "The iPhone can restore its daily automatic backups."),
+    ], fixes: [
+        .init(id: "Bulan selama dijeda atau berhenti tidak lagi dianggap terlewat.", en: "Months spent paused or stopped are no longer overdue."),
+        .init(id: "Centang lunas ikut pindah saat tanggal tagih diubah.", en: "Paid ticks follow a changed billing date."),
+        .init(id: "Memulihkan backup lama tidak menghapus centang yang lebih baru.", en: "Restoring an older backup keeps newer ticks."),
+        .init(id: "Sinkron kalender hanya mengganti acara buatan perangkat itu.", en: "Calendar sync only replaces that device's own events."),
+        .init(id: "Widget dan pengingat langsung memakai kurs baru.", en: "The widget and reminders use new rates at once."),
+        .init(id: "Logo yang gagal diunduh dicoba lagi.", en: "A logo that failed to download is tried again."),
+    ]),
     ReleaseNote(date: "2026-12-31", version: "0.3.0", features: [
         .init(id: "Versi iPhone, dipasang lewat Xcode. Data dipindah dengan file backup.", en: "An iPhone version, installed with Xcode. Data moves with a backup file."),
         .init(id: "Widget dan sinkron kalender di iPhone.", en: "A widget and calendar sync on the iPhone."),
