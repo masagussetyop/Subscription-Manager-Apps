@@ -60,10 +60,32 @@ struct SubscriptionListView: View {
                                    description: Text(state.t("Ubah pencarian atau filter status.", "Change the search or status filter.")))
         } else {
             ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    group(state.t("Patungan", "Shared"), shown.filter { !$0.info.members.isEmpty })
+                    group(state.t("Pribadi", "Personal"), shown.filter { $0.info.members.isEmpty })
+                }
+                .padding(20)
+                .frame(maxWidth: 760)
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    /// One titled card; the order chosen in the toolbar holds inside it.
+    @ViewBuilder private func group(_ title: String, _ list: [SubscriptionRecord]) -> some View {
+        if !list.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("\(title) · \(list.count)").font(.headline)
+                    Spacer()
+                    Text(state.total(monthlyTotals(list.map(\.info))) + state.t(" per bulan", " a month"))
+                        .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                }
+                .accessibilityAddTraits(.isHeader)
                 Card {
                     VStack(spacing: 0) {
-                        ForEach(shown) { record in
-                            if record.id != shown.first?.id { Divider().padding(.leading, 48) }
+                        ForEach(list) { record in
+                            if record.id != list.first?.id { Divider().padding(.leading, 48) }
                             row(record)
                                 .contentShape(Rectangle())
                                 .onTapGesture(count: 2) { editing = record }
@@ -72,9 +94,6 @@ struct SubscriptionListView: View {
                     }
                     .padding(.vertical, -10)
                 }
-                .padding(20)
-                .frame(maxWidth: 760)
-                .frame(maxWidth: .infinity)
             }
         }
     }
