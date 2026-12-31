@@ -1,0 +1,53 @@
+import Foundation
+
+/// What changed, newest first. Add to the top entry (or add a new day) along with each user-visible change.
+struct ReleaseNote {
+    struct Line {
+        let id: String
+        let en: String
+    }
+
+    /// yyyy-MM-dd
+    let date: String
+    let features: [Line]
+    let fixes: [Line]
+}
+
+let releaseNotes = [
+    ReleaseNote(date: "2026-12-31", features: [
+        .init(id: "Halaman \"Yang baru\" ini.", en: "This \"What's new\" page."),
+        .init(id: "Daftar langganan dikelompokkan: Patungan dan Pribadi.", en: "The list is grouped into Shared and Personal."),
+        .init(id: "Pakai gambar sendiri sebagai logo layanan.", en: "Use your own picture as a service's logo."),
+        .init(id: "Tipe langganan: Recurring, Fixed (berjangka), dan One-time.", en: "Subscription types: recurring, fixed-term and one-time."),
+        .init(id: "Pilihan free trial di form langganan.", en: "A free trial switch in the subscription form."),
+        .init(id: "Sinkron tagihan ke kalender, lengkap dengan waktu sinkron terakhir.", en: "Copy charges to a calendar, with the last sync time."),
+        .init(id: "Widget desktop berisi tagihan terdekat.", en: "A desktop widget with upcoming charges."),
+        .init(id: "Patungan: siapa ikut, berapa per orang, dan siapa sudah bayar.", en: "Shared accounts: who joins, each share, and who has paid."),
+        .init(id: "Label akun untuk layanan yang sama lebih dari satu.", en: "Account labels for services you have more than once."),
+        .init(id: "Kategori, anggaran bulanan, dan pertanyaan \"masih dipakai?\".", en: "Categories, a monthly budget and a \"still using it?\" check."),
+        .init(id: "Riwayat pembayaran dan biaya per kategori.", en: "Payment history and cost by category."),
+        .init(id: "Backup dan pulihkan semua data dalam satu file.", en: "Back up and restore everything as one file."),
+        .init(id: "Peringatan saldo metode bayar tidak cukup.", en: "A warning when a method's balance will not cover its charges."),
+        .init(id: "Tombol \"sudah dibayar\" di notifikasi, dan pengingat di hari H.", en: "A paid button on reminders, and a same-day reminder."),
+    ], fixes: [
+        .init(id: "Ikon app dan ikon menu bar baru.", en: "New app icon and menu bar icon."),
+        .init(id: "Pemilih tanggal lebih lega.", en: "A roomier date picker."),
+        .init(id: "Pengaturan disusun ulang dengan penjelasan singkat.", en: "Settings reorganised with short explanations."),
+        .init(id: "Tanggal tidak bergeser saat zona waktu berubah.", en: "Dates no longer shift when the time zone changes."),
+        .init(id: "Ekspor dan impor CSV lebih lengkap.", en: "Fuller CSV export and import."),
+        .init(id: "Muncul peringatan kalau data gagal dibuka atau disimpan.", en: "A warning when data cannot be opened or saved."),
+    ]),
+    ReleaseNote(date: "2026-12-30", features: [
+        .init(id: "Versi pertama: langganan, metode bayar, ringkasan, menu bar, dan pengingat.", en: "First version: subscriptions, payment methods, summary, menu bar and reminders."),
+        .init(id: "Impor dan ekspor CSV.", en: "CSV import and export."),
+        .init(id: "Bahasa Indonesia dan Inggris.", en: "Indonesian and English."),
+        .init(id: "Pilihan layanan dengan logo, serta logo bank dan dompet.", en: "A service picker with logos, plus bank and wallet logos."),
+        .init(id: "Mata uang utama dengan kurs otomatis.", en: "A default currency with automatic exchange rates."),
+        .init(id: "Kalender bulanan tagihan.", en: "A monthly calendar of charges."),
+        .init(id: "Centang tagihan yang sudah dibayar.", en: "Tick off paid charges."),
+    ], fixes: [
+        .init(id: "Perapian tampilan ala macOS.", en: "A tidier, more Mac-like interface."),
+        .init(id: "Baris baru tidak lagi menumpuk di daftar.", en: "New rows no longer overlap in the list."),
+        .init(id: "Pembacaan nominal dan impor CSV diperbaiki.", en: "Fixed amount parsing and CSV import."),
+    ]),
+]

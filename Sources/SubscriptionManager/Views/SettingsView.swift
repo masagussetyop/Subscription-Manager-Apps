@@ -15,6 +15,7 @@ struct SettingsView: View {
     @State private var offsets = Set(reminderOffsets())
     @State private var atLogin = SMAppService.mainApp.status == .enabled
     @State private var choosingFile = false
+    @State private var showingNews = false
     @State private var imported: CSVFile?
     @State private var restoring: Backup?
 
@@ -143,6 +144,18 @@ struct SettingsView: View {
                     Text(state.t("Simpan salinan semua langganan.", "Save a copy of every subscription."))
                 }
             }
+
+            Section(state.t("Tentang", "About")) {
+                LabeledContent {
+                    Button(state.t("Lihat", "View")) { showingNews = true }
+                } label: {
+                    Text(state.t("Yang baru", "What's new"))
+                    Text(state.t("Catatan fitur dan pembenahan.", "Features and improvements by date."))
+                }
+                if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+                    LabeledContent(state.t("Versi", "Version"), value: version)
+                }
+            }
         }
         .formStyle(.grouped)
         .onAppear {
@@ -160,6 +173,7 @@ struct SettingsView: View {
         .onChange(of: state.currency) { state.reschedule(context) }
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.commaSeparatedText, .plainText], onCompletion: load)
         .sheet(item: $imported) { ImportView(rows: $0.rows) }
+        .sheet(isPresented: $showingNews) { WhatsNewView() }
         .alert(state.t("Pulihkan backup ini?", "Restore this backup?"), isPresented: Binding(
             get: { restoring != nil }, set: { if !$0 { restoring = nil } }), presenting: restoring) { backup in
             Button(state.t("Pulihkan", "Restore")) { restore(backup) }
