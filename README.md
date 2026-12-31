@@ -2,6 +2,8 @@
 
 A macOS menu bar app that tracks your subscriptions, reminds you before you are charged, and shows how much money each card needs.
 
+**Website:** <https://subscription-manager-mac.vercel.app> (English and Indonesian)
+
 ![Summary](docs/screenshots/summary.jpg)
 
 | Calendar | History |
@@ -69,6 +71,14 @@ To run the tests:
 
 ```bash
 swift test
+```
+
+## Website
+
+The website is one static page in `site/`, with no build step. To publish a change:
+
+```bash
+cd site && vercel deploy --prod
 ```
 
 ## Limitations
