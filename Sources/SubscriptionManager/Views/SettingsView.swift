@@ -27,170 +27,13 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        @Bindable var state = state
-        Form {
-            Section(state.t("Umum", "General")) {
-                LabeledContent {
-                    TextField(state.t("Nama panggilan", "Nickname"), text: $nickname, prompt: Text(state.t("opsional", "optional")))
-                        .labelsHidden()
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 180)
-                } label: {
-                    SettingLabel("person.fill", .blue, state.t("Nama panggilan", "Nickname"),
-                                 state.t("Dipakai untuk sapaan di Ringkasan.", "Used to greet you in Summary."))
-                }
-                Picker(selection: $state.language) {
-                    Text("Bahasa Indonesia").tag(Language.id)
-                    Text("English").tag(Language.en)
-                } label: {
-                    SettingLabel("globe", .indigo, state.t("Bahasa", "Language"))
-                }
-                Toggle(isOn: Binding(get: { atLogin }, set: setLogin)) {
-                    SettingLabel("power", .gray, state.t("Buka saat login", "Open at login"))
-                }
-            }
-
-            calendarSection
-
-            Section(state.t("Hemat", "Savings")) {
-                LabeledContent {
-                    TextField(state.t("Anggaran", "Budget"), text: $budgetText, prompt: Text(state.t("opsional", "optional")))
-                        .labelsHidden()
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 130)
-                        .onChange(of: budgetText) { _, new in setBudget(new) }
-                } label: {
-                    SettingLabel("banknote.fill", .green, state.t("Anggaran per bulan", "Monthly budget") + " (\(budgetCurrency))",
-                                 state.t("Peringatan di Ringkasan kalau terlewati.", "Summary warns when you go over."))
-                }
-                Picker(selection: $checkEvery) {
-                    Text(state.t("Tidak pernah", "Never")).tag(0)
-                    ForEach([30, 60, 90, 180], id: \.self) { Text(state.t("\($0) hari", "\($0) days")).tag($0) }
-                } label: {
-                    SettingLabel("questionmark.circle.fill", .teal, state.t("Tanya \"masih dipakai?\"", "Ask \"still using it?\""),
-                                 state.t("Muncul di Ringkasan setelah selang waktu ini.", "Shows in Summary after this long."))
-                }
-            }
-
-            Section(state.t("Pengingat", "Reminders")) {
-                LabeledContent {
-                    HStack(spacing: 14) {
-                        ForEach(reminderChoices, id: \.self) { days in
-                            Toggle(days == 0 ? state.t("Hari H", "Same day") : state.t("H-\(days)", "\(days)d before"), isOn: Binding(
-                                get: { offsets.contains(days) },
-                                set: { if $0 { offsets.insert(days) } else { offsets.remove(days) } }))
-                                .toggleStyle(.checkbox)
-                        }
-                    }
-                } label: {
-                    SettingLabel("bell.fill", .red, state.t("Kapan diingatkan", "When to remind"),
-                                 offsets.isEmpty ? state.t("Tidak ada pengingat.", "No reminders.")
-                                                 : state.t("Sebelum dan saat tagihan.", "Before and on the charge date."))
-                }
-                Picker(selection: $hour) {
-                    ForEach(0..<24, id: \.self) { Text(String(format: "%02d.00", $0)).tag($0) }
-                } label: {
-                    SettingLabel("clock.fill", .orange, state.t("Jam pengingat", "Reminder time"))
-                }
-                LabeledContent {
-                    Button(state.t("Kirim", "Send")) { state.scheduler.sendTest(language: state.language) }
-                } label: {
-                    SettingLabel("paperplane.fill", .blue, state.t("Notifikasi uji", "Test notification"),
-                                 state.t("Pastikan pengingat bisa muncul di Mac ini.", "Check that reminders can appear on this Mac."))
-                }
-            }
-
-            Section(state.t("Mata uang", "Currency")) {
-                Picker(selection: $state.currency) {
-                    ForEach(commonCurrencies, id: \.self) { Text($0) }
-                } label: {
-                    SettingLabel("dollarsign.circle.fill", .green, state.t("Mata uang utama", "Default currency"),
-                                 state.t("Dipakai untuk total dan langganan baru.", "Used for totals and new subscriptions."))
-                }
-                Toggle(isOn: $autoRates) {
-                    SettingLabel("arrow.triangle.2.circlepath", .mint, state.t("Perbarui kurs otomatis", "Update exchange rates automatically"),
-                                 state.t("Dari frankfurter.dev, tanpa mengirim data kamu.", "From frankfurter.dev, without sending your data."))
-                }
-                LabeledContent {
-                    Button(state.t("Perbarui", "Update")) { Task { await state.rates.refresh(force: true) } }
-                        .disabled(!autoRates)
-                } label: {
-                    SettingLabel("chart.line.uptrend.xyaxis", .cyan, state.t("Kurs terakhir", "Latest rates"),
-                                 state.rates.failed ? state.t("Gagal memperbarui. Cek koneksi internet.", "Could not update. Check your connection.")
-                                                    : ratesDate,
-                                 warning: state.rates.failed)
-                }
-            }
-
-            Section(state.t("Logo", "Logos")) {
-                Toggle(isOn: $downloadLogos) {
-                    SettingLabel("photo.fill", .purple, state.t("Unduh logo dari App Store", "Download logos from the App Store"),
-                                 state.t("Nama layanan, bank, atau dompet dikirim ke Apple.", "The service, bank or wallet name is sent to Apple."))
-                }
-            }
-
-            Section("Data") {
-                LabeledContent {
-                    Button(state.t("Simpan…", "Save…"), action: saveBackup)
-                } label: {
-                    SettingLabel("externaldrive.fill", .blue, state.t("Backup", "Back up"),
-                                 state.t("Semua langganan, metode bayar, dan centang dalam satu file.",
-                                 "Every subscription, payment method and tick in one file."))
-                }
-                LabeledContent {
-                    Button(state.t("Pulihkan…", "Restore…"), action: openBackup)
-                } label: {
-                    SettingLabel("arrow.counterclockwise", .orange, state.t("Pulihkan dari backup", "Restore from a backup"),
-                                 state.t("Menambah dan memperbarui, tidak menghapus.", "Adds and updates, never deletes."))
-                }
-                LabeledContent {
-                    Button(state.t("Buka folder", "Open folder"), action: openBackupFolder)
-                } label: {
-                    SettingLabel("clock.badge.checkmark.fill", .teal, state.t("Backup otomatis", "Automatic backups"),
-                                 state.t("Sekali sehari, 7 terakhir disimpan di Mac ini.", "Once a day; the last 7 are kept on this Mac."))
-                }
-                LabeledContent {
-                    Button(state.t("Lihat", "View")) { showingTrash = true }
-                } label: {
-                    SettingLabel("trash.fill", .red, state.t("Baru dihapus", "Recently deleted"),
-                                 state.t("Bisa dipulihkan selama 30 hari.", "Can be restored for 30 days."))
-                }
-                LabeledContent {
-                    Button(state.t("Impor…", "Import…")) { choosingFile = true }
-                } label: {
-                    SettingLabel("square.and.arrow.down.fill", .green, state.t("Impor CSV", "Import CSV"),
-                                 state.t("Pindahkan catatan dari Google Sheet atau file lain.", "Bring in records from Google Sheets or another file."))
-                }
-                LabeledContent {
-                    Button(state.t("Ekspor…", "Export…"), action: export)
-                } label: {
-                    SettingLabel("square.and.arrow.up.fill", .indigo, state.t("Ekspor CSV", "Export CSV"),
-                                 state.t("Simpan salinan semua langganan.", "Save a copy of every subscription."))
-                }
-            }
-
-            Section(state.t("Tentang", "About")) {
-                LabeledContent {
-                    Button(state.t("Lihat", "View")) { showingNews = true }
-                } label: {
-                    SettingLabel("sparkles", .yellow, state.t("Yang baru", "What's new"),
-                                 state.t("Catatan fitur dan pembenahan.", "Features and improvements by date."))
-                }
-                if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
-                    LabeledContent {
-                        Text(version)
-                    } label: {
-                        SettingLabel("info.circle.fill", .gray, state.t("Versi", "Version"))
-                    }
-                }
-            }
+        // The margins centre the column, so the scroll bar stays at the window's edge.
+        GeometryReader { space in
+            form.contentMargins(.horizontal, max(20, (space.size.width - 720) / 2), for: .scrollContent)
         }
-        .formStyle(.grouped)
         .onAppear {
             budgetText = state.budget.map { priceInput($0.amount, currency: $0.currency) } ?? ""
         }
-        .frame(maxWidth: 720)
-        .frame(maxWidth: .infinity)
         .onChange(of: hour) { state.reschedule(context) }
         .onChange(of: offsets) {
             UserDefaults.standard.set(offsets.sorted(by: >), forKey: "reminderOffsets")
@@ -211,6 +54,159 @@ struct SettingsView: View {
             Text(state.t("\(backup.subscriptions.count) langganan dan \(backup.methods.count) metode bayar. Data dengan ID yang sama dan pengaturan akan ditimpa; centang yang lebih baru tetap ada.",
                          "\(backup.subscriptions.count) subscriptions and \(backup.methods.count) payment methods. Entries with the same ID and your settings are overwritten; newer ticks are kept."))
         }
+    }
+
+    private var form: some View {
+        @Bindable var state = state
+        return Form {
+            Section(state.t("Umum", "General")) {
+                SettingRow("person.fill", .blue, state.t("Nama panggilan", "Nickname"),
+                           state.t("Dipakai untuk sapaan di Ringkasan.", "Used to greet you in Summary.")) {
+                    TextField(state.t("Nama panggilan", "Nickname"), text: $nickname, prompt: Text(state.t("opsional", "optional")))
+                        .textFieldStyle(.roundedBorder)
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 180)
+                }
+                SettingRow("globe", .indigo, state.t("Bahasa", "Language")) {
+                    Picker(state.t("Bahasa", "Language"), selection: $state.language) {
+                        Text("Bahasa Indonesia").tag(Language.id)
+                        Text("English").tag(Language.en)
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                }
+                SettingRow("power", .gray, state.t("Buka saat login", "Open at login")) {
+                    Toggle(state.t("Buka saat login", "Open at login"), isOn: Binding(get: { atLogin }, set: setLogin))
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+                SettingRow("photo.fill", .purple, state.t("Unduh logo dari App Store", "Download logos from the App Store"),
+                           state.t("Nama layanan, bank, atau dompet dikirim ke Apple.", "The service, bank or wallet name is sent to Apple.")) {
+                    Toggle(state.t("Unduh logo dari App Store", "Download logos from the App Store"), isOn: $downloadLogos)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+            }
+
+            Section(state.t("Pengingat", "Reminders")) {
+                SettingRow("bell.fill", .red, state.t("Kapan diingatkan", "When to remind"),
+                           offsets.isEmpty ? state.t("Tidak ada pengingat.", "No reminders.")
+                                           : state.t("Sebelum dan saat tagihan.", "Before and on the charge date.")) {
+                    HStack(spacing: 14) {
+                        ForEach(reminderChoices, id: \.self) { days in
+                            Toggle(days == 0 ? state.t("Hari H", "Same day") : state.t("H-\(days)", "\(days)d before"), isOn: Binding(
+                                get: { offsets.contains(days) },
+                                set: { if $0 { offsets.insert(days) } else { offsets.remove(days) } }))
+                                .toggleStyle(.checkbox)
+                        }
+                    }
+                    .fixedSize()
+                }
+                SettingRow("clock.fill", .orange, state.t("Jam pengingat", "Reminder time")) {
+                    Picker(state.t("Jam pengingat", "Reminder time"), selection: $hour) {
+                        ForEach(0..<24, id: \.self) { Text(String(format: "%02d.00", $0)).tag($0) }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                }
+                SettingRow("paperplane.fill", .blue, state.t("Notifikasi uji", "Test notification"),
+                           state.t("Pastikan pengingat bisa muncul di Mac ini.", "Check that reminders can appear on this Mac.")) {
+                    Button(state.t("Kirim", "Send")) { state.scheduler.sendTest(language: state.language) }
+                }
+            }
+
+            calendarSection
+
+            Section(state.t("Mata uang", "Currency")) {
+                SettingRow("dollarsign.circle.fill", .green, state.t("Mata uang utama", "Default currency"),
+                           state.t("Dipakai untuk total dan langganan baru.", "Used for totals and new subscriptions.")) {
+                    Picker(state.t("Mata uang utama", "Default currency"), selection: $state.currency) {
+                        ForEach(commonCurrencies, id: \.self) { Text($0) }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                }
+                SettingRow("arrow.triangle.2.circlepath", .mint, state.t("Perbarui kurs otomatis", "Update exchange rates automatically"),
+                           state.t("Dari frankfurter.dev, tanpa mengirim data kamu.", "From frankfurter.dev, without sending your data.")) {
+                    Toggle(state.t("Perbarui kurs otomatis", "Update exchange rates automatically"), isOn: $autoRates)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+                SettingRow("chart.line.uptrend.xyaxis", .cyan, state.t("Kurs terakhir", "Latest rates"),
+                           state.rates.failed ? state.t("Gagal memperbarui. Cek koneksi internet.", "Could not update. Check your connection.")
+                                              : ratesDate,
+                           warning: state.rates.failed) {
+                    Button(state.t("Perbarui", "Update")) { Task { await state.rates.refresh(force: true) } }
+                        .disabled(!autoRates)
+                }
+            }
+
+            Section(state.t("Hemat", "Savings")) {
+                SettingRow("banknote.fill", .green, state.t("Anggaran per bulan", "Monthly budget") + " (\(budgetCurrency))",
+                           state.t("Peringatan di Ringkasan kalau terlewati.", "Summary warns when you go over.")) {
+                    TextField(state.t("Anggaran", "Budget"), text: $budgetText, prompt: Text(state.t("opsional", "optional")))
+                        .textFieldStyle(.roundedBorder)
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 180)
+                        .onChange(of: budgetText) { _, new in setBudget(new) }
+                }
+                SettingRow("questionmark.circle.fill", .teal, state.t("Tanya \"masih dipakai?\"", "Ask \"still using it?\""),
+                           state.t("Muncul di Ringkasan setelah selang waktu ini.", "Shows in Summary after this long.")) {
+                    Picker(state.t("Tanya \"masih dipakai?\"", "Ask \"still using it?\""), selection: $checkEvery) {
+                        Text(state.t("Tidak pernah", "Never")).tag(0)
+                        ForEach([30, 60, 90, 180], id: \.self) { Text(state.t("\($0) hari", "\($0) days")).tag($0) }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                }
+            }
+
+            Section("Data") {
+                SettingRow("externaldrive.fill", .blue, state.t("Backup", "Back up"),
+                           state.t("Semua langganan, metode bayar, dan centang dalam satu file.",
+                           "Every subscription, payment method and tick in one file.")) {
+                    Button(state.t("Simpan…", "Save…"), action: saveBackup)
+                }
+                SettingRow("arrow.counterclockwise", .orange, state.t("Pulihkan dari backup", "Restore from a backup"),
+                           state.t("Menambah dan memperbarui, tidak menghapus.", "Adds and updates, never deletes.")) {
+                    Button(state.t("Pulihkan…", "Restore…"), action: openBackup)
+                }
+                SettingRow("clock.badge.checkmark.fill", .teal, state.t("Backup otomatis", "Automatic backups"),
+                           state.t("Sekali sehari, 7 terakhir disimpan di Mac ini.", "Once a day; the last 7 are kept on this Mac.")) {
+                    Button(state.t("Buka folder", "Open folder"), action: openBackupFolder)
+                }
+                SettingRow("trash.fill", .red, state.t("Baru dihapus", "Recently deleted"),
+                           state.t("Bisa dipulihkan selama 30 hari.", "Can be restored for 30 days.")) {
+                    Button(state.t("Lihat", "View")) { showingTrash = true }
+                }
+            }
+
+            Section(state.t("Impor dan ekspor", "Import and export")) {
+                SettingRow("square.and.arrow.down.fill", .green, state.t("Impor CSV", "Import CSV"),
+                           state.t("Pindahkan catatan dari Google Sheet atau file lain.", "Bring in records from Google Sheets or another file.")) {
+                    Button(state.t("Impor…", "Import…")) { choosingFile = true }
+                }
+                SettingRow("square.and.arrow.up.fill", .indigo, state.t("Ekspor CSV", "Export CSV"),
+                           state.t("Simpan salinan semua langganan.", "Save a copy of every subscription.")) {
+                    Button(state.t("Ekspor…", "Export…"), action: export)
+                }
+            }
+
+            Section(state.t("Tentang", "About")) {
+                SettingRow("sparkles", .yellow, state.t("Yang baru", "What's new"),
+                           state.t("Catatan fitur dan pembenahan.", "Features and improvements by date.")) {
+                    Button(state.t("Lihat", "View")) { showingNews = true }
+                }
+                if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+                    SettingRow("info.circle.fill", .gray, state.t("Versi", "Version")) {
+                        Text(version).foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
     }
 
     /// "2026-12-30" reads as "30 Desember 2026".
@@ -304,29 +300,31 @@ struct SettingsView: View {
     private var calendarSection: some View {
         let sync = state.calendarSync
         return Section(state.t("Kalender", "Calendar")) {
-            Toggle(isOn: Binding(get: { sync.enabled }, set: setCalendarSync)) {
-                SettingLabel("calendar", .red, state.t("Sinkronkan tagihan ke kalender", "Copy charges to a calendar"),
-                             state.t("Satu arah. Nama layanan dan harga tersimpan di akun kalender itu.",
-                                     "One way. Service names and prices are stored in that calendar account."))
+            SettingRow("calendar", .red, state.t("Sinkronkan tagihan ke kalender", "Copy charges to a calendar"),
+                       state.t("Satu arah. Nama layanan dan harga tersimpan di akun kalender itu.",
+                               "One way. Service names and prices are stored in that calendar account.")) {
+                Toggle(state.t("Sinkronkan tagihan ke kalender", "Copy charges to a calendar"),
+                       isOn: Binding(get: { sync.enabled }, set: setCalendarSync))
+                    .toggleStyle(.switch)
+                    .labelsHidden()
             }
             if sync.enabled {
-                Picker(selection: Binding(get: { sync.destination }, set: choose)) {
-                    Text(state.t("Pilih…", "Choose…")).tag("")
-                    ForEach(sync.destinations) { Text("\($0.account): \($0.name)").tag($0.id) }
-                } label: {
-                    SettingLabel("tray.full.fill", .blue, state.t("Kalender tujuan", "Destination"))
+                SettingRow("tray.full.fill", .blue, state.t("Kalender tujuan", "Destination")) {
+                    Picker(state.t("Kalender tujuan", "Destination"),
+                           selection: Binding(get: { sync.destination }, set: choose)) {
+                        Text(state.t("Pilih…", "Choose…")).tag("")
+                        ForEach(sync.destinations) { Text("\($0.account): \($0.name)").tag($0.id) }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
                 }
-                LabeledContent {
-                    Text(lastSyncText(sync.lastSync, count: sync.lastCount, state.language))
-                } label: {
-                    SettingLabel("clock.arrow.circlepath", .teal, state.t("Terakhir sinkron", "Last synced"))
+                SettingRow("clock.arrow.circlepath", .teal, state.t("Terakhir sinkron", "Last synced")) {
+                    Text(lastSyncText(sync.lastSync, count: sync.lastCount, state.language)).foregroundStyle(.secondary)
                 }
-                LabeledContent {
+                SettingRow("person.crop.circle.badge.plus", .indigo, state.t("Google, iCloud, atau Outlook", "Google, iCloud or Outlook"),
+                           state.t("Ditambahkan di System Settings, lalu nyalakan Calendars.",
+                                   "Added in System Settings, with Calendars turned on.")) {
                     Button(state.t("Tambah akun…", "Add account…")) { sync.openAccounts() }
-                } label: {
-                    SettingLabel("person.crop.circle.badge.plus", .indigo, state.t("Google, iCloud, atau Outlook", "Google, iCloud or Outlook"),
-                                 state.t("Ditambahkan di System Settings, lalu nyalakan Calendars.",
-                                         "Added in System Settings, with Calendars turned on."))
                 }
             }
             if let problem = sync.problem {
@@ -382,6 +380,26 @@ struct SettingsView: View {
             state.errorMessage = state.t("Gagal mengubah pengaturan login", "Could not change the login setting") + ": \(error.localizedDescription)"
         }
         atLogin = SMAppService.mainApp.status == .enabled
+    }
+}
+
+/// One setting: its label, and the control centred against the whole row.
+private struct SettingRow<Control: View>: View {
+    let label: SettingLabel
+    let control: Control
+
+    init(_ icon: String, _ color: Color, _ title: String, _ subtitle: String? = nil, warning: Bool = false,
+         @ViewBuilder control: () -> Control) {
+        label = SettingLabel(icon, color, title, subtitle, warning: warning)
+        self.control = control()
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 16) {
+            label
+            Spacer(minLength: 0)
+            control
+        }
     }
 }
 
