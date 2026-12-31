@@ -128,15 +128,17 @@ struct PaymentMethodsView: View {
             }
             Spacer()
             balanceColumn(method)
-            Menu {
-                actions(method)
-            } label: {
-                Image(systemName: "ellipsis.circle")
+            if !selecting {
+                Menu {
+                    actions(method)
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .accessibilityLabel(state.t("Tindakan", "Actions"))
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .accessibilityLabel(state.t("Tindakan", "Actions"))
         }
         .padding(.vertical, 10)
     }

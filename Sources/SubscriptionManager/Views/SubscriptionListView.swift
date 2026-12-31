@@ -167,11 +167,14 @@ struct SubscriptionListView: View {
                 Text(date.map { relativeDue($0, today: state.today, state.language) } ?? "—")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
-            Menu { actions(record) } label: { Image(systemName: "ellipsis.circle") }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .accessibilityLabel(state.t("Aksi", "Actions"))
+            // While picking, the whole row is one tick box.
+            if !selecting {
+                Menu { actions(record) } label: { Image(systemName: "ellipsis.circle") }
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+                    .accessibilityLabel(state.t("Aksi", "Actions"))
+            }
         }
         .padding(.vertical, 10)
         .opacity(info.status == .paused || info.status == .cancelled ? 0.55 : 1)
