@@ -16,6 +16,7 @@ struct ReleaseNote {
 
 let releaseNotes = [
     ReleaseNote(date: "2026-12-31", version: "0.2.0", features: [
+        .init(id: "Versi iPhone, dipasang lewat Xcode. Data dipindah dengan file backup.", en: "An iPhone version, installed with Xcode. Data moves with a backup file."),
         .init(id: "Logo untuk iCloud+, Adobe, dan GitHub Copilot tanpa unduhan.", en: "Marks for iCloud+, Adobe and GitHub Copilot without downloading."),
         .init(id: "Yang dihapus bisa diurungkan, atau dipulihkan 30 hari dari Baru dihapus.", en: "Undo a deletion, or restore it for 30 days from Recently deleted."),
         .init(id: "Backup otomatis harian, 7 terakhir disimpan.", en: "A daily automatic backup; the last 7 are kept."),
