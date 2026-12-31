@@ -181,8 +181,7 @@ struct SummaryView: View {
                 Monogram(name: charge.sub.name)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(charge.sub.title).strikethrough(paid)
-                    Text(shortDate(charge.date, state.language) + " · " + (charge.sub.method?.name ?? state.t("Tanpa metode", "No method"))
-                         + (late ? " · " + state.t("terlewat", "overdue") : ""))
+                    Text(chargeDetail(charge, late: late))
                         .font(.subheadline).foregroundStyle(late ? Color.red : Color.secondary)
                 }
                 Spacer()
@@ -190,6 +189,14 @@ struct SummaryView: View {
             }
             .opacity(paid ? 0.55 : 1)
         }
+    }
+
+    /// Built in steps: one long concatenation is too slow to type-check for older compilers.
+    private func chargeDetail(_ charge: Charge, late: Bool) -> String {
+        var parts: [String] = [shortDate(charge.date, state.language),
+                               charge.sub.method?.name ?? state.t("Tanpa metode", "No method")]
+        if late { parts.append(state.t("terlewat", "overdue")) }
+        return parts.joined(separator: " · ")
     }
 
     private func monthCharges(_ subs: [SubscriptionInfo]) -> [Charge] {
