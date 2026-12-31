@@ -160,6 +160,15 @@ extension View {
 }
 
 extension MethodKind {
+    func label(_ language: Language) -> String {
+        switch self {
+        case .debit: "Debit"
+        case .credit: language == .id ? "Kredit" : "Credit"
+        case .ewallet: "E-wallet"
+        case .other: language == .id ? "Lainnya" : "Other"
+        }
+    }
+
     var icon: String {
         switch self {
         case .debit: "creditcard"

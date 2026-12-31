@@ -33,6 +33,7 @@ let releaseNotes = [
     ], fixes: [
         .init(id: "Ikon app dan ikon menu bar baru.", en: "New app icon and menu bar icon."),
         .init(id: "Halaman metode pembayaran dirapikan.", en: "A tidier payment methods page."),
+        .init(id: "Tambah dan ubah metode pembayaran lewat form seperti langganan.", en: "Payment methods are added and edited in a form, like subscriptions."),
         .init(id: "Pemilih tanggal lebih lega.", en: "A roomier date picker."),
         .init(id: "Pengaturan disusun ulang dengan penjelasan singkat.", en: "Settings reorganised with short explanations."),
         .init(id: "Tanggal tidak bergeser saat zona waktu berubah.", en: "Dates no longer shift when the time zone changes."),
