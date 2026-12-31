@@ -15,6 +15,11 @@ struct ReleaseNote {
 }
 
 let releaseNotes = [
+    ReleaseNote(date: "2026-12-31", version: "0.5.0", features: [
+        .init(id: "Salah tekan Lewati bisa langsung diurungkan.", en: "Undo a skip right after you make it."),
+        .init(id: "Tagihan terlewat di menu bar Mac juga bisa dilewati.", en: "Overdue charges in the Mac menu bar can be skipped too."),
+        .init(id: "Pintasan di iPhone, untuk Shortcuts dan Siri: tagihan 7 hari ke depan dan biaya bulanan.", en: "Shortcuts on iPhone, for Shortcuts and Siri: what is due in 7 days and your monthly cost."),
+    ], fixes: []),
     ReleaseNote(date: "2026-12-31", version: "0.4.0", features: [
         .init(id: "Lewati tagihan yang tidak pernah ditagih, tanpa memotong saldo. Bisa dikembalikan dari form langganan.", en: "Skip a charge that was never billed, without touching the balance. Bring it back from the subscription's form."),
     ], fixes: [
