@@ -286,6 +286,15 @@ func upcomingCharges(_ subs: [SubscriptionInfo], today: Date, days: Int) -> [Cha
     return charges(for: subs, from: today, through: end, calendar: appCalendar)
 }
 
+/// What a spoken answer needs, read straight from what is saved. A shortcut must not build an `AppState`:
+/// its scheduler would take over the notification buttons from the running app.
+@MainActor func spokenSettings(_ defaults: UserDefaults = .standard)
+    -> (currency: String, language: Language, rates: ExchangeRates?) {
+    (defaults.string(forKey: "currency") ?? "IDR",
+     Language(rawValue: defaults.string(forKey: "language") ?? "") ?? .id,
+     RateStore(defaults: defaults).rates)
+}
+
 /// What Siri and Shortcuts say for "what is due": the same charges as the 7-day total on Summary.
 func spokenDue(_ subs: [SubscriptionInfo], today: Date, currency: String, language: Language,
                rates: ExchangeRates?) -> String {

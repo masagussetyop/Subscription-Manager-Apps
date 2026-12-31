@@ -47,3 +47,21 @@ private func due(_ subs: [SubscriptionInfo], _ language: Language = .en) -> Stri
     #expect(spokenMonthly([], today: today, currency: "IDR", language: .id, rates: nil)
             == "Langganan kamu Rp0 per bulan.")
 }
+
+@MainActor @Test func spokenSettingsAreReadFromWhatIsSaved() throws {
+    let name = "spoken-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: name))
+    defer { defaults.removePersistentDomain(forName: name) }
+
+    #expect(spokenSettings(defaults).currency == "IDR")
+    #expect(spokenSettings(defaults).language == .id)
+    #expect(spokenSettings(defaults).rates == nil)
+
+    defaults.set("USD", forKey: "currency")
+    defaults.set("en", forKey: "language")
+    defaults.set(try JSONEncoder().encode(ExchangeRates(base: "USD", date: "2027-01-08", rates: ["IDR": 16000])),
+                 forKey: "rates")
+    #expect(spokenSettings(defaults).currency == "USD")
+    #expect(spokenSettings(defaults).language == .en)
+    #expect(spokenSettings(defaults).rates?.rates["IDR"] == 16000)
+}

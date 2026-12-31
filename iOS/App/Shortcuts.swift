@@ -4,11 +4,11 @@ import SubscriptionCore
 
 /// Read-only answers for Siri and Shortcuts. They open the store, read, and change nothing.
 @MainActor private func answer(
-    _ sentence: ([SubscriptionInfo], AppState) -> String
+    _ sentence: ([SubscriptionInfo], (currency: String, language: Language, rates: ExchangeRates?)) -> String
 ) throws -> String {
     let container = try makeContainer(inMemory: false)
     let subs = try container.mainContext.fetch(FetchDescriptor<SubscriptionRecord>()).map(\.info)
-    return sentence(subs, AppState())
+    return sentence(subs, spokenSettings())
 }
 
 struct DueSoonIntent: AppIntent {
@@ -17,7 +17,7 @@ struct DueSoonIntent: AppIntent {
 
     @MainActor func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
         let text = try answer {
-            spokenDue($0, today: Date(), currency: $1.currency, language: $1.language, rates: $1.rates.rates)
+            spokenDue($0, today: Date(), currency: $1.currency, language: $1.language, rates: $1.rates)
         }
         return .result(value: text, dialog: "\(text)")
     }
@@ -29,7 +29,7 @@ struct MonthlyCostIntent: AppIntent {
 
     @MainActor func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
         let text = try answer {
-            spokenMonthly($0, today: Date(), currency: $1.currency, language: $1.language, rates: $1.rates.rates)
+            spokenMonthly($0, today: Date(), currency: $1.currency, language: $1.language, rates: $1.rates)
         }
         return .result(value: text, dialog: "\(text)")
     }
