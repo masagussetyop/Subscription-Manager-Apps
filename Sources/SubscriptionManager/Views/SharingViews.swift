@@ -12,43 +12,55 @@ struct SharingSection: View {
             Toggle(state.t("Akun ini patungan", "This account is shared"), isOn: $draft.shared)
                 .onChange(of: draft.shared) { if draft.shared && draft.members.isEmpty { draft.members = [MemberDraft()] } }
             if draft.shared {
-                ForEach($draft.members) { $member in
-                    HStack {
-                        TextField(state.t("Nama", "Name"), text: $member.name, prompt: Text(state.t("Nama orang", "Person")))
-                            .labelsHidden()
-                        TextField(state.t("Bagian", "Share"), text: $member.amountText, prompt: Text(evenShare))
-                            .labelsHidden()
-                            .multilineTextAlignment(.trailing)
-                            .monospacedDigit()
-                            .frame(width: 120)
-                            .onChange(of: member.amountText) { _, new in
-                                let formatted = formatPriceInput(new, currency: billed)
-                                if formatted != new { member.amountText = formatted }
-                            }
-                        Button(state.t("Hapus orang", "Remove person"), systemImage: "minus.circle") {
-                            draft.members.removeAll { $0.id == member.id }
-                        }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.borderless)
-                    }
+                Picker(state.t("Peranmu", "Your role"), selection: $draft.role) {
+                    Text(state.t("Aku yang bayar tagihan", "I pay the bill")).tag(SharedRole.owner)
+                    Text(state.t("Aku ikut patungan", "I chip in")).tag(SharedRole.contributor)
                 }
-                HStack {
-                    Button(state.t("Tambah orang", "Add person"), systemImage: "plus") { draft.members.append(MemberDraft()) }
-                    Spacer()
-                    Button(state.t("Bagi rata", "Split evenly")) {
-                        for index in draft.members.indices { draft.members[index].amountText = "" }
-                    }
-                }
-                if let info = draft.build() {
-                    LabeledContent(state.t("Bagianmu", "Your share"), value: formatMoney(myShare(info)))
+                if draft.role == .contributor {
+                    TextField(state.t("Bayar ke", "Pay to"), text: $draft.ownerName,
+                              prompt: Text(state.t("Nama yang berlangganan", "Who subscribes")))
+                    Text(state.t("Isi harga dengan bagianmu saja. Centang dibayar artinya sudah kamu transfer.",
+                                 "Enter only your share as the price. Ticking it paid means you have sent it."))
+                        .font(.caption).foregroundStyle(.secondary)
                 } else {
-                    Text(state.t("Isi harga. Total bagian orang lain tidak boleh lebih dari harga.",
-                                 "Enter the price. Other people's shares cannot exceed it."))
-                        .font(.callout).foregroundStyle(.secondary)
+                    ForEach($draft.members) { $member in
+                        HStack {
+                            TextField(state.t("Nama", "Name"), text: $member.name, prompt: Text(state.t("Nama orang", "Person")))
+                                .labelsHidden()
+                            TextField(state.t("Bagian", "Share"), text: $member.amountText, prompt: Text(evenShare))
+                                .labelsHidden()
+                                .multilineTextAlignment(.trailing)
+                                .monospacedDigit()
+                                .frame(width: 120)
+                                .onChange(of: member.amountText) { _, new in
+                                    let formatted = formatPriceInput(new, currency: billed)
+                                    if formatted != new { member.amountText = formatted }
+                                }
+                            Button(state.t("Hapus orang", "Remove person"), systemImage: "minus.circle") {
+                                draft.members.removeAll { $0.id == member.id }
+                            }
+                            .labelStyle(.iconOnly)
+                            .buttonStyle(.borderless)
+                        }
+                    }
+                    HStack {
+                        Button(state.t("Tambah orang", "Add person"), systemImage: "plus") { draft.members.append(MemberDraft()) }
+                        Spacer()
+                        Button(state.t("Bagi rata", "Split evenly")) {
+                            for index in draft.members.indices { draft.members[index].amountText = "" }
+                        }
+                    }
+                    if let info = draft.build() {
+                        LabeledContent(state.t("Bagianmu", "Your share"), value: formatMoney(myShare(info)))
+                    } else {
+                        Text(state.t("Isi harga. Total bagian orang lain tidak boleh lebih dari harga.",
+                                     "Enter the price. Other people's shares cannot exceed it."))
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                    Text(state.t("Kosongkan jumlah untuk bagi rata. Kamu yang bayar tagihannya, mereka bayar ke kamu.",
+                                 "Leave an amount empty for an even share. You pay the bill and they pay you."))
+                        .font(.caption).foregroundStyle(.secondary)
                 }
-                Text(state.t("Kosongkan jumlah untuk bagi rata. Kamu yang bayar tagihannya, mereka bayar ke kamu.",
-                             "Leave an amount empty for an even share. You pay the bill and they pay you."))
-                    .font(.caption).foregroundStyle(.secondary)
             }
         }
     }

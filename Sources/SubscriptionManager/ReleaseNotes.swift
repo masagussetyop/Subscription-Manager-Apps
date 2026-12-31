@@ -15,6 +15,7 @@ struct ReleaseNote {
 
 let releaseNotes = [
     ReleaseNote(date: "2026-12-31", features: [
+        .init(id: "Patungan bisa sebagai yang bayar tagihan atau yang ikut patungan.", en: "In a shared account, you can be the one who pays or one who chips in."),
         .init(id: "Jaringan kartu Visa atau Mastercard pada metode pembayaran.", en: "Visa or Mastercard on a payment method."),
         .init(id: "Halaman \"Yang baru\" ini.", en: "This \"What's new\" page."),
         .init(id: "Daftar langganan dikelompokkan: Patungan dan Pribadi.", en: "The list is grouped into Shared and Personal."),

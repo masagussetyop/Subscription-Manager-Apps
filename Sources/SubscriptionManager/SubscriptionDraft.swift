@@ -10,11 +10,16 @@ struct MemberDraft: Identifiable {
     var since: Date?
 }
 
+/// In a shared account: I pay the bill and collect, or someone else does and I pay them.
+enum SharedRole { case owner, contributor }
+
 /// Form state; `build` returns nil while something required is missing.
 struct SubscriptionDraft {
     var name = ""
     var account = ""
     var shared = false
+    var role = SharedRole.owner
+    var ownerName = ""
     var members: [MemberDraft] = []
     var priceText = ""
     var currency = "IDR"
@@ -34,7 +39,9 @@ struct SubscriptionDraft {
     init(_ info: SubscriptionInfo) {
         name = info.name
         account = info.account
-        shared = !info.members.isEmpty
+        shared = !info.members.isEmpty || !info.owner.isEmpty
+        role = info.owner.isEmpty ? .owner : .contributor
+        ownerName = info.owner
         let billed = effectiveMoney(info).currency
         members = info.members.map {
             MemberDraft(id: $0.id, name: $0.name, amountText: $0.amount.map { priceInput($0, currency: billed) } ?? "",
@@ -79,6 +86,10 @@ struct SubscriptionDraft {
         info.type = type
         info.paymentCount = payments
         guard shared else { return info }
+        if role == .contributor {
+            info.owner = ownerName.trimmingCharacters(in: .whitespaces)
+            return info.owner.isEmpty ? nil : info
+        }
         let month = appCalendar.dateInterval(of: .month, for: Date())?.start ?? Date()
         for member in members {
             let name = member.name.trimmingCharacters(in: .whitespaces)

@@ -1,7 +1,7 @@
 import Foundation
 
 public enum ImportField: CaseIterable, Sendable {
-    case name, account, price, currency, idrEstimate, cycle, date, method, methodKind, category, status, trialEnd, notes, cancelURL, members, type, paymentCount
+    case name, account, price, currency, idrEstimate, cycle, date, method, methodKind, category, status, trialEnd, notes, cancelURL, members, owner, type, paymentCount
 }
 
 public struct RowError: Hashable, Sendable {
@@ -31,6 +31,7 @@ private let columnNames: [ImportField: [String]] = [
     .notes: ["catatan", "notes", "keterangan"],
     .cancelURL: ["link_berhenti", "link berhenti", "cancel url"],
     .members: ["patungan", "shared", "members"],
+    .owner: ["bayar_ke", "bayar ke", "pemilik", "owner", "paid to"],
     .type: ["tipe", "type", "jenis"],
     .paymentCount: ["jumlah_bayar", "jumlah bayar", "payments", "tenor"],
 ]
@@ -276,6 +277,7 @@ public func importRows(_ rows: [[String]], mapping: [ImportField: Int], today: D
             category: value(.category), status: status, trialEnd: trialEnd,
             notes: value(.notes), cancelURL: value(.cancelURL))
         info.account = value(.account)
+        info.owner = value(.owner)
         info.type = type
         info.paymentCount = paymentCount
         if !value(.members).isEmpty {
@@ -342,6 +344,7 @@ public func exportRows(_ subs: [SubscriptionInfo], calendar: Calendar) -> [[Stri
             case .notes: return sub.notes
             case .cancelURL: return sub.cancelURL
             case .members: return people(sub)
+            case .owner: return sub.owner
             case .type: return sub.type.rawValue
             case .paymentCount: return sub.type == .fixed ? String(sub.paymentCount) : ""
             }

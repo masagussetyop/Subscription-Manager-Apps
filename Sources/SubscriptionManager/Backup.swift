@@ -39,6 +39,7 @@ struct Backup: Codable {
         var memberPayments: [String]?
         var type: String?
         var paymentCount: Int?
+        var owner: String?
     }
 
     struct NewerVersion: LocalizedError {
@@ -58,7 +59,7 @@ struct Backup: Codable {
             Subscription(id: $0.id, name: $0.name, price: $0.price, currency: $0.currency, idrEstimate: $0.idrEstimate,
                          cycleMonths: $0.cycleMonths, anchor: $0.anchor, methodID: $0.method?.id, category: $0.category,
                          status: $0.statusRaw, trialEnd: $0.trialEnd, notes: $0.notes, cancelURL: $0.cancelURL,
-                         paidDays: $0.paidDays, createdAt: $0.createdAt, deducted: $0.deducted, paidAmounts: $0.paidAmounts, checkedAt: $0.checkedAt, account: $0.account, membersData: $0.membersData, memberPayments: $0.memberPayments, type: $0.typeRaw, paymentCount: $0.paymentCount)
+                         paidDays: $0.paidDays, createdAt: $0.createdAt, deducted: $0.deducted, paidAmounts: $0.paidAmounts, checkedAt: $0.checkedAt, account: $0.account, membersData: $0.membersData, memberPayments: $0.memberPayments, type: $0.typeRaw, paymentCount: $0.paymentCount, owner: $0.ownerName)
         }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -118,6 +119,7 @@ struct Backup: Codable {
             record.checkedAt = sub.checkedAt
             record.account = sub.account ?? ""
             record.membersData = sub.membersData
+            record.ownerName = sub.owner ?? ""
             record.memberPayments = sub.memberPayments ?? []
             record.typeRaw = sub.type ?? PaymentType.recurring.rawValue
             record.paymentCount = sub.paymentCount ?? 0

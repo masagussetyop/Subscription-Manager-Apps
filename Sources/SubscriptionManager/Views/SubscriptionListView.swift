@@ -61,8 +61,8 @@ struct SubscriptionListView: View {
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    group(state.t("Patungan", "Shared"), shown.filter { !$0.info.members.isEmpty })
-                    group(state.t("Pribadi", "Personal"), shown.filter { $0.info.members.isEmpty })
+                    group(state.t("Patungan", "Shared"), shown.filter { !$0.info.members.isEmpty || !$0.info.owner.isEmpty })
+                    group(state.t("Pribadi", "Personal"), shown.filter { $0.info.members.isEmpty && $0.info.owner.isEmpty })
                 }
                 .padding(20)
                 .frame(maxWidth: 760)
@@ -118,7 +118,10 @@ struct SubscriptionListView: View {
                 Text([info.method?.name ?? state.t("Tanpa metode", "No method"), schedule(info), categoryLabel(effectiveCategory(info), state.language)]
                     .filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.subheadline).foregroundStyle(.secondary)
-                if !info.members.isEmpty {
+                if !info.owner.isEmpty {
+                    Text(state.t("Ikut patungan · bayar ke \(info.owner)", "Chipping in · pay \(info.owner)"))
+                        .font(.subheadline).foregroundStyle(.tint)
+                } else if !info.members.isEmpty {
                     Button(state.t("Patungan \(info.members.count + 1) orang · bagianmu ", "Shared by \(info.members.count + 1) · you pay ")
                            + formatMoney(myShare(info))) { sharing = record }
                         .buttonStyle(.link)

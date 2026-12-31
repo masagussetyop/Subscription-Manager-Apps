@@ -159,3 +159,13 @@ private func run(_ text: String, today: String = "2027-01-10") -> ImportResult {
     let r = run("nama,harga,tanggal,tipe\nA,1000,1,cicilan\n")
     #expect(r.errors.map(\.line) == [2])
 }
+
+@Test func whoIPayGoesThroughCSV() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "Asia/Jakarta")!
+    var sub = SubscriptionInfo(name: "Netflix", price: 50000, anchor: calendar.date(from: DateComponents(year: 2026, month: 12, day: 5))!)
+    sub.owner = "Budi"
+    let rows = exportRows([sub], calendar: calendar)
+    let result = importRows(rows, mapping: guessMapping(header: rows[0]), today: sub.anchor, calendar: calendar)
+    #expect(result.subscriptions.first?.owner == "Budi")
+}

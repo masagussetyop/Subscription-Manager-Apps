@@ -46,6 +46,7 @@ import SubscriptionCore
     var name: String = ""
     var account: String = ""
     var membersData: Data?
+    var ownerName: String = ""
     /// "member|billing day" then "=" and the day they paid.
     var memberPayments: [String] = []
     var price: Decimal = 0
@@ -91,6 +92,7 @@ import SubscriptionCore
         info.type = PaymentType(rawValue: typeRaw) ?? .recurring
         info.paymentCount = paymentCount
         info.members = members
+        info.owner = ownerName
         for entry in memberPayments {
             let parts = entry.split(separator: "=").map(String.init)
             if parts.count == 2 { info.memberPaid[parts[0]] = parts[1] }
@@ -171,6 +173,7 @@ import SubscriptionCore
         typeRaw = info.type.rawValue
         paymentCount = info.paymentCount
         members = info.members
+        ownerName = info.owner
         price = info.price
         currency = info.currency
         idrEstimate = info.idrEstimate

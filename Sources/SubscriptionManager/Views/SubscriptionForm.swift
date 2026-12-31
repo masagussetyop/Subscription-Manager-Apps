@@ -160,7 +160,7 @@ struct SubscriptionForm: View {
                 .onChange(of: draft.currency) { old, new in
                     draft.priceText = convertPriceInput(draft.priceText, from: old, to: new)
                 }
-                TextField(state.t("Harga", "Price") + " (\(draft.currency))", text: $draft.priceText, prompt: Text("0"))
+                TextField((draft.shared && draft.role == .contributor ? state.t("Bagianmu", "Your share") : state.t("Harga", "Price")) + " (\(draft.currency))", text: $draft.priceText, prompt: Text("0"))
                     .monospacedDigit()
                     .onChange(of: draft.priceText) { _, new in
                         let formatted = formatPriceInput(new, currency: draft.currency)

@@ -70,6 +70,8 @@ public struct SubscriptionInfo: Hashable, Sendable {
     public var type = PaymentType.recurring
     /// How many payments a fixed one has; 0 otherwise.
     public var paymentCount = 0
+    /// Who subscribes when I only chip in; the price is then my share. Empty when I pay the bill.
+    public var owner = ""
     /// People who split the bill with me; empty when it is mine alone.
     public var members: [Member] = []
     /// `paymentKey` to the day that person paid me.
