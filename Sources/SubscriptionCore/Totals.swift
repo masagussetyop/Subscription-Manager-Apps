@@ -84,9 +84,11 @@ public func needsByMethod(_ charges: [Charge]) -> [MethodNeed] {
     }
 }
 
-public func yearlyTotals(_ subs: [SubscriptionInfo]) -> [String: Decimal] {
+/// The running cost. One-time payments and finished fixed ones are not part of it.
+public func yearlyTotals(_ subs: [SubscriptionInfo], today: Date = Date(), calendar: Calendar = .current) -> [String: Decimal] {
     var totals: [String: Decimal] = [:]
-    for sub in subs where sub.status == .active || sub.status == .trial {
+    for sub in subs where (sub.status == .active || sub.status == .trial) && sub.type != .oneTime {
+        if sub.type == .fixed, nextChargeDate(for: sub, onOrAfter: today, calendar: calendar) == nil { continue }
         let money = myShare(sub)
         let yearly: Decimal
         switch sub.cycle {
@@ -99,6 +101,6 @@ public func yearlyTotals(_ subs: [SubscriptionInfo]) -> [String: Decimal] {
     return totals
 }
 
-public func monthlyTotals(_ subs: [SubscriptionInfo]) -> [String: Decimal] {
-    yearlyTotals(subs).mapValues { $0 / 12 }
+public func monthlyTotals(_ subs: [SubscriptionInfo], today: Date = Date(), calendar: Calendar = .current) -> [String: Decimal] {
+    yearlyTotals(subs, today: today, calendar: calendar).mapValues { $0 / 12 }
 }

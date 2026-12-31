@@ -140,3 +140,22 @@ private func run(_ text: String, today: String = "2027-01-10") -> ImportResult {
     let dayOnly = parseCSV("Netflix,186000,5\n")
     #expect(guessMapping(rows: dayOnly, hasHeader: false) == [.name: 0, .price: 1, .date: 2])
 }
+
+@Test func exportKeepsThePaymentType() {
+    var fixed = SubscriptionInfo(name: "Laptop", price: 500000, anchor: day("2027-01-05"))
+    fixed.type = .fixed
+    fixed.paymentCount = 12
+    var once = SubscriptionInfo(name: "Domain", price: 150000, anchor: day("2027-01-05"))
+    once.type = .oneTime
+
+    let result = run(writeCSV(exportRows([fixed, once], calendar: cal)))
+
+    #expect(result.errors.isEmpty)
+    #expect(result.subscriptions.map(\.type) == [.fixed, .oneTime])
+    #expect(result.subscriptions.map(\.paymentCount) == [12, 0])
+}
+
+@Test func aFixedRowNeedsItsNumberOfPayments() {
+    let r = run("nama,harga,tanggal,tipe\nA,1000,1,cicilan\n")
+    #expect(r.errors.map(\.line) == [2])
+}

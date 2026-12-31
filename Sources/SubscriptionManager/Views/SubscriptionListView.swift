@@ -87,14 +87,16 @@ struct SubscriptionListView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(info.title).font(.headline)
-                    if info.status != .active {
-                        Text(info.status.label(state.language))
+                    // Nothing left to pay: a one-time that has passed, or the last installment.
+                    let done = info.status == .active && info.type != .recurring && date == nil
+                    if info.status != .active || done {
+                        Text(done ? state.t("Selesai", "Done") : info.status.label(state.language))
                             .font(.caption2.weight(.medium))
                             .padding(.horizontal, 6).padding(.vertical, 1)
                             .background(.quaternary, in: Capsule())
                     }
                 }
-                Text([info.method?.name ?? state.t("Tanpa metode", "No method"), info.cycle.label(state.language), categoryLabel(effectiveCategory(info), state.language)]
+                Text([info.method?.name ?? state.t("Tanpa metode", "No method"), schedule(info), categoryLabel(effectiveCategory(info), state.language)]
                     .filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.subheadline).foregroundStyle(.secondary)
                 if !info.members.isEmpty {
@@ -136,6 +138,14 @@ struct SubscriptionListView: View {
         }
     }
 
+    private func schedule(_ info: SubscriptionInfo) -> String {
+        switch info.type {
+        case .recurring: info.cycle.label(state.language)
+        case .oneTime: info.type.label(state.language)
+        case .fixed: info.cycle.label(state.language) + " \(paymentNumber(info, today: state.today, calendar: appCalendar))/\(info.paymentCount)"
+        }
+    }
+
     private func next(_ info: SubscriptionInfo) -> Date? {
         nextChargeDate(for: info, onOrAfter: state.today, calendar: appCalendar)
     }
@@ -166,6 +176,16 @@ extension SubStatus {
         case .trial: "Trial"
         case .paused: language.pick("Jeda", "Paused")
         case .cancelled: language.pick("Berhenti", "Cancelled")
+        }
+    }
+}
+
+extension PaymentType {
+    func label(_ language: Language) -> String {
+        switch self {
+        case .recurring: language.pick("Berulang", "Recurring")
+        case .fixed: language.pick("Berjangka", "Fixed")
+        case .oneTime: language.pick("Sekali bayar", "One-time")
         }
     }
 }

@@ -6,6 +6,12 @@ public enum BillingCycle: Codable, Hashable, Sendable {
     case yearly
 }
 
+/// Recurring runs until stopped, fixed ends after a set number of payments, one-time is paid once.
+public enum PaymentType: String, Codable, CaseIterable, Sendable {
+    case recurring, fixed
+    case oneTime = "one-time"
+}
+
 public enum SubStatus: String, Codable, CaseIterable, Sendable {
     case active, trial, paused, cancelled
 }
@@ -53,6 +59,9 @@ public struct SubscriptionInfo: Hashable, Sendable {
     public var checkedAt: Date?
     /// Which account this is when a service is paid for more than once, e.g. "Rumah".
     public var account = ""
+    public var type = PaymentType.recurring
+    /// How many payments a fixed one has; 0 otherwise.
+    public var paymentCount = 0
     /// People who split the bill with me; empty when it is mine alone.
     public var members: [Member] = []
     /// `paymentKey` to the day that person paid me.

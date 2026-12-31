@@ -70,7 +70,7 @@ struct SubscriptionForm: View {
 
     private var summary: String {
         guard let info = draft.build() else { return state.t("Isi layanan dan harga", "Choose a service and a price") }
-        return "\(info.name) · \(formatMoney(Money(amount: info.price, currency: info.currency))) · \(info.cycle.label(state.language))"
+        return "\(info.name) · \(formatMoney(Money(amount: info.price, currency: info.currency))) · \(info.type == .oneTime ? info.type.label(state.language) : info.cycle.label(state.language))"
     }
 
     private var priceApproximation: String? {
@@ -121,12 +121,22 @@ struct SubscriptionForm: View {
                 }
             }
             Section(state.t("Penagihan", "Billing")) {
-                Picker(state.t("Siklus", "Cycle"), selection: $draft.cycle) {
-                    ForEach(cycles, id: \.self) { Text($0.label(state.language)).tag($0) }
+                Picker(state.t("Tipe", "Type"), selection: $draft.type) {
+                    ForEach(PaymentType.allCases, id: \.self) { Text($0.label(state.language)).tag($0) }
                 }
-                Toggle(isOn: Binding(get: { draft.status == .trial }, set: { draft.status = $0 ? .trial : .active })) {
-                    Text(state.t("Uji coba gratis", "Free trial"))
-                    Text(state.t("Tagihan pertama saat trial berakhir.", "The first charge is when the trial ends."))
+                .onChange(of: draft.type) { if draft.type == .oneTime, draft.status == .trial { draft.status = .active } }
+                if draft.type != .oneTime {
+                    Picker(state.t("Siklus", "Cycle"), selection: $draft.cycle) {
+                        ForEach(cycles, id: \.self) { Text($0.label(state.language)).tag($0) }
+                    }
+                    if draft.type == .fixed {
+                        TextField(state.t("Jumlah pembayaran", "Number of payments"), text: $draft.paymentsText, prompt: Text("12"))
+                            .monospacedDigit()
+                    }
+                    Toggle(isOn: Binding(get: { draft.status == .trial }, set: { draft.status = $0 ? .trial : .active })) {
+                        Text(state.t("Uji coba gratis", "Free trial"))
+                        Text(state.t("Tagihan pertama saat trial berakhir.", "The first charge is when the trial ends."))
+                    }
                 }
                 if draft.status != .trial {
                     Picker(state.t("Status", "Status"), selection: $draft.status) {
@@ -136,7 +146,9 @@ struct SubscriptionForm: View {
                 if draft.status == .trial {
                     DatePicker(state.t("Trial berakhir", "Trial ends"), selection: $draft.trialEnd, displayedComponents: .date)
                 } else {
-                    DatePicker(state.t("Tanggal tagih", "Billing date"), selection: $draft.anchor, displayedComponents: .date)
+                    DatePicker(draft.type == .oneTime ? state.t("Tanggal bayar", "Payment date")
+                               : draft.type == .fixed ? state.t("Pembayaran pertama", "First payment")
+                               : state.t("Tanggal tagih", "Billing date"), selection: $draft.anchor, displayedComponents: .date)
                 }
                 Picker(state.t("Metode bayar", "Payment method"), selection: $methodID) {
                     Text(state.t("Tanpa metode", "No method")).tag(UUID?.none)

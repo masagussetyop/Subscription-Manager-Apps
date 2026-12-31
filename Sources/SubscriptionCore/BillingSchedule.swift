@@ -6,6 +6,8 @@ public func nextChargeDate(for sub: SubscriptionInfo, onOrAfter day: Date, calen
     let base = calendar.startOfDay(for: sub.status == .trial ? (sub.trialEnd ?? sub.anchor) : sub.anchor)
     let target = calendar.startOfDay(for: day)
     if base >= target { return base }
+    if sub.type == .oneTime { return nil }
+    let limit = sub.type == .fixed ? max(sub.paymentCount, 1) : Int.max
 
     let component: Calendar.Component
     let step: Int
@@ -17,9 +19,22 @@ public func nextChargeDate(for sub: SubscriptionInfo, onOrAfter day: Date, calen
 
     // Counted from the anchor each time, so a 31st never drifts to the 28th.
     var k = max(1, (calendar.dateComponents([component], from: base, to: target).value(for: component) ?? 0) / step - 1)
-    while let date = calendar.date(byAdding: component, value: k * step, to: base) {
+    while k < limit, let date = calendar.date(byAdding: component, value: k * step, to: base) {
         if date >= target { return date }
         k += 1
     }
     return nil
+}
+
+/// Which payment of a fixed subscription `today` is at: how many billing days have come, up to the total.
+public func paymentNumber(_ sub: SubscriptionInfo, today: Date, calendar: Calendar) -> Int {
+    var cursor = calendar.startOfDay(for: sub.status == .trial ? (sub.trialEnd ?? sub.anchor) : sub.anchor)
+    let now = calendar.startOfDay(for: today)
+    var count = 0
+    while count < sub.paymentCount, let date = nextChargeDate(for: sub, onOrAfter: cursor, calendar: calendar), date <= now {
+        count += 1
+        guard let following = calendar.date(byAdding: .day, value: 1, to: date) else { break }
+        cursor = following
+    }
+    return count
 }

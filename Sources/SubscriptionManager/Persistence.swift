@@ -50,6 +50,8 @@ import SubscriptionCore
     var method: PaymentMethodRecord?
     var category: String = ""
     var statusRaw: String = SubStatus.active.rawValue
+    var typeRaw: String = PaymentType.recurring.rawValue
+    var paymentCount: Int = 0
     var trialEnd: Date?
     var notes: String = ""
     var cancelURL: String = ""
@@ -79,6 +81,8 @@ import SubscriptionCore
         info.trackedFrom = createdAt
         info.checkedAt = checkedAt
         info.account = account
+        info.type = PaymentType(rawValue: typeRaw) ?? .recurring
+        info.paymentCount = paymentCount
         info.members = members
         for entry in memberPayments {
             let parts = entry.split(separator: "=").map(String.init)
@@ -157,6 +161,8 @@ import SubscriptionCore
     func apply(_ info: SubscriptionInfo, method: PaymentMethodRecord?) {
         name = info.name
         account = info.account
+        typeRaw = info.type.rawValue
+        paymentCount = info.paymentCount
         members = info.members
         price = info.price
         currency = info.currency

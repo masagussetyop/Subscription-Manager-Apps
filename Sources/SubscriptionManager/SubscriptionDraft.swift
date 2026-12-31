@@ -23,6 +23,8 @@ struct SubscriptionDraft {
     var anchor = Date()
     var category = ""
     var status: SubStatus = .active
+    var type = PaymentType.recurring
+    var paymentsText = "12"
     var trialEnd = Date()
     var notes = ""
     var cancelURL = ""
@@ -45,6 +47,8 @@ struct SubscriptionDraft {
         anchor = info.anchor
         category = info.category
         status = info.status
+        type = info.type
+        if info.paymentCount > 0 { paymentsText = String(info.paymentCount) }
         trialEnd = info.trialEnd ?? info.anchor
         notes = info.notes
         cancelURL = info.cancelURL
@@ -59,12 +63,21 @@ struct SubscriptionDraft {
             guard let value = parseAmount(estimateText) else { return nil }
             estimate = value
         }
+        var payments = 0
+        if type == .fixed {
+            guard let count = Int(paymentsText.trimmingCharacters(in: .whitespaces)), (1...600).contains(count) else { return nil }
+            payments = count
+        }
+        // There is nothing to try before paying once.
+        let status = type == .oneTime && self.status == .trial ? .active : status
         let isTrial = status == .trial
         var info = SubscriptionInfo(
             name: name, price: price, currency: currency, idrEstimate: estimate, cycle: cycle,
             anchor: isTrial ? trialEnd : anchor, category: category, status: status,
             trialEnd: isTrial ? trialEnd : nil, notes: notes, cancelURL: cancelURL)
         info.account = account.trimmingCharacters(in: .whitespaces)
+        info.type = type
+        info.paymentCount = payments
         guard shared else { return info }
         let month = appCalendar.dateInterval(of: .month, for: Date())?.start ?? Date()
         for member in members {

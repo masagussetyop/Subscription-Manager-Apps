@@ -1,7 +1,7 @@
 import Foundation
 
 public enum ImportField: CaseIterable, Sendable {
-    case name, account, price, currency, idrEstimate, cycle, date, method, methodKind, category, status, trialEnd, notes, cancelURL, members
+    case name, account, price, currency, idrEstimate, cycle, date, method, methodKind, category, status, trialEnd, notes, cancelURL, members, type, paymentCount
 }
 
 public struct RowError: Hashable, Sendable {
@@ -31,6 +31,8 @@ private let columnNames: [ImportField: [String]] = [
     .notes: ["catatan", "notes", "keterangan"],
     .cancelURL: ["link_berhenti", "link berhenti", "cancel url"],
     .members: ["patungan", "shared", "members"],
+    .type: ["tipe", "type", "jenis"],
+    .paymentCount: ["jumlah_bayar", "jumlah bayar", "payments", "tenor"],
 ]
 
 public func guessMapping(header: [String]) -> [ImportField: Int] {
@@ -193,6 +195,12 @@ private func parseCycle(_ text: String) -> BillingCycle? {
     }
 }
 
+private let typeNames: [String: PaymentType] = [
+    "": .recurring, "recurring": .recurring, "berulang": .recurring,
+    "fixed": .fixed, "berjangka": .fixed, "cicilan": .fixed,
+    "one-time": .oneTime, "onetime": .oneTime, "sekali": .oneTime,
+]
+
 private let statusNames: [String: SubStatus] = [
     "": .active, "active": .active, "aktif": .active, "trial": .trial,
     "paused": .paused, "jeda": .paused, "cancelled": .cancelled, "berhenti": .cancelled,
@@ -222,7 +230,19 @@ public func importRows(_ rows: [[String]], mapping: [ImportField: Int], today: D
             fail(language.pick("Harga rupiah tidak boleh berpecahan: \(value(.price))", "Rupiah price cannot have a fraction: \(value(.price))")); continue
         }
         guard let cycle = parseCycle(value(.cycle)) else { fail(language.pick("Siklus tidak dikenal: \(value(.cycle))", "Unknown cycle: \(value(.cycle))")); continue }
-        guard let date = parseDate(value(.date), today: today, calendar: calendar, backdated: cycle == .months(1)) else {
+        guard let type = typeNames[value(.type).lowercased()] else {
+            fail(language.pick("Tipe tidak dikenal: \(value(.type))", "Unknown type: \(value(.type))")); continue
+        }
+        var paymentCount = 0
+        if type == .fixed {
+            guard let count = Int(value(.paymentCount)), (1...600).contains(count) else {
+                fail(language.pick("Jumlah pembayaran tidak valid", "Number of payments is invalid")); continue
+            }
+            paymentCount = count
+        }
+        // A bare day of a running monthly bill means the latest one; otherwise the coming one.
+        guard let date = parseDate(value(.date), today: today, calendar: calendar,
+                                   backdated: type == .recurring && cycle == .months(1)) else {
             fail(language.pick("Tanggal kosong atau tidak valid", "Date is empty or invalid")); continue
         }
         guard let status = statusNames[value(.status).lowercased()] else {
@@ -256,6 +276,8 @@ public func importRows(_ rows: [[String]], mapping: [ImportField: Int], today: D
             category: value(.category), status: status, trialEnd: trialEnd,
             notes: value(.notes), cancelURL: value(.cancelURL))
         info.account = value(.account)
+        info.type = type
+        info.paymentCount = paymentCount
         if !value(.members).isEmpty {
             let people = try? JSONDecoder().decode([SharedPerson].self, from: Data(value(.members).utf8))
             var valid = people != nil
@@ -320,6 +342,8 @@ public func exportRows(_ subs: [SubscriptionInfo], calendar: Calendar) -> [[Stri
             case .notes: return sub.notes
             case .cancelURL: return sub.cancelURL
             case .members: return people(sub)
+            case .type: return sub.type.rawValue
+            case .paymentCount: return sub.type == .fixed ? String(sub.paymentCount) : ""
             }
         }
     }

@@ -5,7 +5,7 @@ public func dueForCheck(_ subs: [SubscriptionInfo], today: Date, everyDays: Int,
                         calendar: Calendar) -> [SubscriptionInfo] {
     guard everyDays > 0 else { return [] }
     return subs.filter { sub in
-        guard sub.status == .active else { return false }
+        guard sub.status == .active, sub.type == .recurring else { return false }
         let last = sub.checkedAt ?? sub.trackedFrom ?? since
         return (calendar.dateComponents([.day], from: last, to: today).day ?? 0) >= everyDays
     }

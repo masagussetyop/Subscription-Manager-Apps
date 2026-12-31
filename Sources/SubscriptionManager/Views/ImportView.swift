@@ -98,6 +98,8 @@ extension ImportField {
         case .notes: language.pick("Catatan", "Notes")
         case .cancelURL: language.pick("Link berhenti", "Cancellation link")
         case .members: language.pick("Patungan", "Shared with")
+        case .type: language.pick("Tipe", "Type")
+        case .paymentCount: language.pick("Jumlah pembayaran", "Number of payments")
         }
     }
 }
