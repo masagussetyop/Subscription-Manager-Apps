@@ -17,7 +17,7 @@ func importSubscriptions(_ infos: [SubscriptionInfo], includeDuplicates: Bool, i
         if let name = info.method?.name {
             method = methods[name.lowercased()]
             if method == nil {
-                let created = PaymentMethodRecord(name: name, kind: .other)
+                let created = PaymentMethodRecord(name: name, kind: info.method?.kind ?? .other)
                 context.insert(created)
                 methods[name.lowercased()] = created
                 method = created
@@ -26,6 +26,7 @@ func importSubscriptions(_ infos: [SubscriptionInfo], includeDuplicates: Bool, i
         let record = SubscriptionRecord()
         context.insert(record)
         record.apply(info, method: method)
+        record.memberPayments = info.memberPaid.map { "\($0.key)=\($0.value)" }.sorted()
         added += 1
     }
     return added

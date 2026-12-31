@@ -67,8 +67,9 @@ import SubscriptionCore
         let cycle: BillingCycle = cycleMonths == 0 ? .weekly : cycleMonths < 0 ? .yearly : .months(cycleMonths)
         var info = SubscriptionInfo(
             id: id, name: name, price: price, currency: currency, idrEstimate: idrEstimate, cycle: cycle,
-            anchor: anchor, method: method?.info, category: category,
-            status: SubStatus(rawValue: statusRaw) ?? .active, trialEnd: trialEnd, notes: notes, cancelURL: cancelURL)
+            anchor: localDay(anchor, calendar: appCalendar), method: method?.info, category: category,
+            status: SubStatus(rawValue: statusRaw) ?? .active,
+            trialEnd: trialEnd.map { localDay($0, calendar: appCalendar) }, notes: notes, cancelURL: cancelURL)
         info.paidDays = Set(paidDays)
         for entry in paidAmounts {
             let parts = entry.split(whereSeparator: { $0 == "=" || $0 == " " }).map(String.init)
@@ -111,15 +112,40 @@ import SubscriptionCore
     /// The day after a trial ends it is an ordinary paid subscription. True when it changed.
     func expireTrial(today: Date) -> Bool {
         guard statusRaw == SubStatus.trial.rawValue, let end = trialEnd,
-              appCalendar.startOfDay(for: end) < appCalendar.startOfDay(for: today) else { return false }
+              localDay(end, calendar: appCalendar) < appCalendar.startOfDay(for: today) else { return false }
         statusRaw = SubStatus.active.rawValue
-        anchor = end
+        anchor = storedDay(end, calendar: appCalendar)
         return true
     }
 
     var members: [Member] {
-        get { membersData.flatMap { try? JSONDecoder().decode([Member].self, from: $0) } ?? [] }
-        set { membersData = newValue.isEmpty ? nil : try? JSONEncoder().encode(newValue) }
+        get { storedMembers.map { var member = $0; member.since = localDay(member.since, calendar: appCalendar); return member } }
+        set {
+            let pinned = newValue.map { var member = $0; member.since = storedDay(member.since, calendar: appCalendar); return member }
+            membersData = pinned.isEmpty ? nil : try? JSONEncoder().encode(pinned)
+        }
+    }
+
+    private var storedMembers: [Member] {
+        membersData.flatMap { try? JSONDecoder().decode([Member].self, from: $0) } ?? []
+    }
+
+    /// Rewrites dates saved by an earlier version. True when something changed.
+    func pinDates() -> Bool {
+        var changed = false
+        if !isStoredDay(anchor) {
+            anchor = storedDay(anchor, calendar: appCalendar)
+            changed = true
+        }
+        if let end = trialEnd, !isStoredDay(end) {
+            trialEnd = storedDay(end, calendar: appCalendar)
+            changed = true
+        }
+        if storedMembers.contains(where: { !isStoredDay($0.since) }) {
+            members = members
+            changed = true
+        }
+        return changed
     }
 
     func setMemberPaid(_ paid: Bool, member: UUID, day: String, on date: Date = Date()) {
@@ -140,12 +166,12 @@ import SubscriptionCore
         case .yearly: cycleMonths = -1
         case .months(let n): cycleMonths = max(n, 1)
         }
-        anchor = info.anchor
+        anchor = storedDay(info.anchor, calendar: appCalendar)
         if self.method?.id != method?.id { deducted = [] }
         self.method = method
         category = info.category
         statusRaw = info.status.rawValue
-        trialEnd = info.trialEnd
+        trialEnd = info.trialEnd.map { storedDay($0, calendar: appCalendar) }
         notes = info.notes
         cancelURL = info.cancelURL
     }
@@ -163,14 +189,15 @@ func markPaid(_ references: [String], in records: [SubscriptionRecord], rates: E
     }
 }
 
-func makeContainer(inMemory: Bool) throws -> ModelContainer {
+/// Where the database lives. The app is not sandboxed, so it gets its own folder.
+let dataFolder = URL.applicationSupportDirectory.appending(path: "SubscriptionManager", directoryHint: .isDirectory)
+
+func makeContainer(inMemory: Bool, folder: URL = dataFolder) throws -> ModelContainer {
     let schema = Schema([PaymentMethodRecord.self, SubscriptionRecord.self])
     let configuration: ModelConfiguration
     if inMemory {
         configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
     } else {
-        // The app is not sandboxed, so give the store its own folder.
-        let folder = URL.applicationSupportDirectory.appending(path: "SubscriptionManager", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         configuration = ModelConfiguration(schema: schema, url: folder.appending(path: "data.store"))
     }

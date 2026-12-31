@@ -10,9 +10,9 @@ import SubscriptionCore
     container.mainContext.insert(method)
     let info = SubscriptionInfo(
         name: "Netflix", price: Decimal(string: "9.99")!, currency: "USD", idrEstimate: 165000,
-        cycle: .months(3), anchor: Date(timeIntervalSince1970: 1_800_000_000),
+        cycle: .months(3), anchor: appCalendar.startOfDay(for: Date(timeIntervalSince1970: 1_800_000_000)),
         method: method.info, category: "Hiburan", status: .trial,
-        trialEnd: Date(timeIntervalSince1970: 1_801_000_000), notes: "n", cancelURL: "u")
+        trialEnd: appCalendar.startOfDay(for: Date(timeIntervalSince1970: 1_801_000_000)), notes: "n", cancelURL: "u")
     let record = SubscriptionRecord()
     container.mainContext.insert(record)
     record.apply(info, method: method)

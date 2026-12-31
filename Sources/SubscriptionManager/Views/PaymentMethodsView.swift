@@ -75,10 +75,7 @@ struct PaymentMethodsView: View {
         return HStack(spacing: 12) {
             MethodLogo(name: method.name, kind: method.kind, size: 36)
             VStack(alignment: .leading, spacing: 2) {
-                TextField(state.t("Nama", "Name"), text: $method.name)
-                    .labelsHidden()
-                    .textFieldStyle(.plain)
-                    .onChange(of: method.name) { state.save(context) }
+                MethodNameField(method: method)
                 Text("\(method.subscriptions.count) " + state.t("langganan", method.subscriptions.count == 1 ? "subscription" : "subscriptions"))
                     .font(.subheadline).foregroundStyle(.secondary)
             }
@@ -122,8 +119,8 @@ struct PaymentMethodsView: View {
     private func add() {
         guard !trimmed.isEmpty else { return }
         context.insert(PaymentMethodRecord(name: trimmed, kind: kind))
-        state.save(context)
-        name = ""
+        // The typed name stays when it could not be saved.
+        if state.save(context) { name = "" } else { context.rollback() }
     }
 
     private func kindPicker(_ selection: Binding<MethodKind>) -> some View {
@@ -133,6 +130,38 @@ struct PaymentMethodsView: View {
             Text("E-wallet").tag(MethodKind.ewallet)
             Text(state.t("Lainnya", "Other")).tag(MethodKind.other)
         }
+    }
+}
+
+/// Saved on Return or when the field loses focus; an empty name is put back.
+private struct MethodNameField: View {
+    let method: PaymentMethodRecord
+    @Environment(AppState.self) private var state
+    @Environment(\.modelContext) private var context
+    @FocusState private var focused: Bool
+    @State private var text = ""
+
+    var body: some View {
+        TextField(state.t("Nama", "Name"), text: $text)
+            .labelsHidden()
+            .textFieldStyle(.plain)
+            .focused($focused)
+            .onSubmit(commit)
+            .onAppear { text = method.name }
+            .onDisappear(perform: commit)
+            .onChange(of: focused) { if !focused { commit() } }
+            .onChange(of: method.name) { text = method.name }
+    }
+
+    private func commit() {
+        guard !method.isDeleted else { return }
+        let name = text.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty, name != method.name else {
+            text = method.name
+            return
+        }
+        method.name = name
+        state.save(context)
     }
 }
 

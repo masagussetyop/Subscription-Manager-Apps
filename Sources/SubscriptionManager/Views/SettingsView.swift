@@ -186,7 +186,7 @@ struct SettingsView: View {
             let data = try Data(contentsOf: url)
             let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) ?? ""
             let rows = parseCSV(text)
-            guard rows.count > 1 else {
+            guard rows.count > (hasHeader(rows) ? 1 : 0) else {
                 state.errorMessage = state.t("File kosong atau hanya berisi judul kolom.", "The file is empty or only has a header row.")
                 return
             }

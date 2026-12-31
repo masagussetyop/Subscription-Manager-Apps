@@ -98,3 +98,45 @@ private func run(_ text: String, today: String = "2027-01-10") -> ImportResult {
     #expect(r.subscriptions.map(\.anchor) == [day("2027-01-05")])
     #expect(r.errors.map(\.line) == [3])
 }
+
+@Test func exportKeepsTheMethodTypeAndWhoSharesTheBill() {
+    var original = SubscriptionInfo(name: "Netflix", price: 186000, anchor: day("2027-01-05"),
+                                    method: PaymentMethodInfo(name: "BCA; debit", kind: .credit))
+    let budi = Member(name: "Budi; \"B\"", amount: 62000, since: day("2027-01-01"))
+    let ani = Member(name: "Ani", since: day("2027-01-01"))
+    original.members = [budi, ani]
+    original.memberPaid = [paymentKey(budi.id, "2027-01-05"): "2027-01-06"]
+
+    let result = run(writeCSV(exportRows([original], calendar: cal)))
+
+    #expect(result.errors.isEmpty)
+    let copy = result.subscriptions[0]
+    #expect(copy.method?.kind == .credit)
+    #expect(copy.members.map(\.name) == ["Budi; \"B\"", "Ani"])
+    #expect(copy.members.map(\.amount) == [62000, nil])
+    #expect(copy.members.map(\.since) == [day("2027-01-01"), day("2027-01-01")])
+    #expect(copy.memberPaid == [paymentKey(copy.members[0].id, "2027-01-05"): "2027-01-06"])
+}
+
+@Test func brokenSharingCellIsReported() {
+    let r = run("nama,harga,tanggal,patungan\nA,1000,1,bukan json\n")
+    #expect(r.errors.map(\.line) == [2])
+}
+
+@Test func aFileWithoutAHeaderKeepsItsFirstRow() {
+    let rows = parseCSV("Netflix,186000,2027-01-05\nSpotify,59000,2027-01-09\n")
+    #expect(!hasHeader(rows))
+    let mapping = guessMapping(rows: rows, hasHeader: false)
+    let r = importRows(rows, mapping: mapping, today: day("2027-01-01"), calendar: cal, hasHeader: false)
+    #expect(r.subscriptions.map(\.name) == ["Netflix", "Spotify"])
+    #expect(r.subscriptions.map(\.price) == [186000, 59000])
+    #expect(r.errors.isEmpty)
+}
+
+@Test func headersAreStillRecognised() {
+    #expect(hasHeader(parseCSV("nama,harga,tanggal\nA,1,1\n")))
+    // Unknown column names, but nothing in the line looks like a price.
+    #expect(hasHeader(parseCSV("Service,Cost,When\nA,1,1\n")))
+    let dayOnly = parseCSV("Netflix,186000,5\n")
+    #expect(guessMapping(rows: dayOnly, hasHeader: false) == [.name: 0, .price: 1, .date: 2])
+}

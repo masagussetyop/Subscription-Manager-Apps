@@ -67,9 +67,12 @@ enum AppSection: String, CaseIterable, Identifiable {
 
     /// Unpaid charges count as missed only from the month this was first used.
     private(set) var trackingSince: Date = {
-        if let saved = UserDefaults.standard.object(forKey: "trackingSince") as? Date { return saved }
+        if let saved = UserDefaults.standard.object(forKey: "trackingSince") as? Date {
+            UserDefaults.standard.set(storedDay(saved, calendar: appCalendar), forKey: "trackingSince")
+            return localDay(saved, calendar: appCalendar)
+        }
         let start = appCalendar.dateInterval(of: .month, for: Date())?.start ?? Date()
-        UserDefaults.standard.set(start, forKey: "trackingSince")
+        UserDefaults.standard.set(storedDay(start, calendar: appCalendar), forKey: "trackingSince")
         return start
     }()
 
@@ -77,7 +80,7 @@ enum AppSection: String, CaseIterable, Identifiable {
     func extendTracking(to date: Date) {
         guard date < trackingSince else { return }
         trackingSince = date
-        UserDefaults.standard.set(date, forKey: "trackingSince")
+        UserDefaults.standard.set(storedDay(date, calendar: appCalendar), forKey: "trackingSince")
     }
 
     func overdue(_ subs: [SubscriptionInfo]) -> [Charge] {
@@ -110,13 +113,19 @@ enum AppSection: String, CaseIterable, Identifiable {
     func t(_ indonesian: String, _ english: String) -> String { language.pick(indonesian, english) }
 
     /// Every write goes through here so reminders never drift from the data.
-    func save(_ context: ModelContext) {
+    /// False when nothing was written; `errorMessage` then says why.
+    @discardableResult
+    func save(_ context: ModelContext) -> Bool {
+        var saved = true
         do {
             try context.save()
         } catch {
             errorMessage = t("Gagal menyimpan", "Could not save") + ": \(error.localizedDescription)"
+            saved = false
         }
-        reschedule(context)
+        // A failed write leaves the changes pending; a form rolls them back before anything reads them.
+        if saved { reschedule(context) }
+        return saved
     }
 
     func markPaid(_ references: [String], _ context: ModelContext) {
@@ -142,7 +151,9 @@ enum AppSection: String, CaseIterable, Identifiable {
         do {
             let records = try context.fetch(FetchDescriptor<SubscriptionRecord>())
             // Runs on launch, a new day and waking, which is when a trial can have run out.
-            if records.filter({ $0.expireTrial(today: Date()) }).isEmpty == false { try context.save() }
+            let pinned = records.filter { $0.pinDates() }
+            let expired = records.filter { $0.expireTrial(today: Date()) }
+            if !pinned.isEmpty || !expired.isEmpty { try context.save() }
             let subs = records.map(\.info)
             let hour = UserDefaults.standard.object(forKey: "reminderHour") as? Int ?? 9
             let start = appCalendar.startOfDay(for: Date())
@@ -192,6 +203,9 @@ func upcomingCharges(_ subs: [SubscriptionInfo], today: Date, days: Int) -> [Cha
     return charges(for: subs, from: today, through: end, calendar: appCalendar)
 }
 
-func shortDate(_ date: Date, _ language: Language) -> String {
-    date.formatted(.dateTime.day().month(.abbreviated).locale(language.locale))
+/// The year is added when it is not the current one.
+func shortDate(_ date: Date, _ language: Language, today: Date = Date()) -> String {
+    let style = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(language.locale)
+    let thisYear = appCalendar.isDate(date, equalTo: today, toGranularity: .year)
+    return date.formatted(thisYear ? style : style.year())
 }

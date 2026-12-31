@@ -54,7 +54,7 @@ import SubscriptionCore
     #expect(record.expireTrial(today: appCalendar.date(byAdding: .day, value: 1, to: end)!))
     #expect(record.info.status == .active)
     // Billing carries on from the day the trial ended.
-    #expect(record.anchor == end)
+    #expect(record.info.anchor == end)
 }
 
 @MainActor @Test func theNotificationButtonTicksEveryChargeItNamed() throws {
@@ -103,7 +103,8 @@ import SubscriptionCore
     let source = try makeContainer(inMemory: true)
     let record = SubscriptionRecord()
     source.mainContext.insert(record)
-    let budi = Member(name: "Budi", amount: 50000, since: Date(timeIntervalSince1970: 1_800_000_000))
+    let budi = Member(name: "Budi", amount: 50000,
+                      since: appCalendar.startOfDay(for: Date(timeIntervalSince1970: 1_800_000_000)))
     record.members = [budi]
     record.setMemberPaid(true, member: budi.id, day: "2027-01-05", on: Date(timeIntervalSince1970: 1_800_000_000))
     let data = try Backup.make(source.mainContext, trackingSince: Date())

@@ -1,7 +1,7 @@
 import Foundation
 
 public enum ImportField: CaseIterable, Sendable {
-    case name, account, price, currency, idrEstimate, cycle, date, method, category, status, trialEnd, notes, cancelURL
+    case name, account, price, currency, idrEstimate, cycle, date, method, methodKind, category, status, trialEnd, notes, cancelURL, members
 }
 
 public struct RowError: Hashable, Sendable {
@@ -24,11 +24,13 @@ private let columnNames: [ImportField: [String]] = [
     .cycle: ["siklus", "cycle", "periode", "billing cycle"],
     .date: ["tanggal", "date", "tanggal tagih", "jatuh tempo"],
     .method: ["metode", "method", "kartu", "pembayaran", "payment method"],
+    .methodKind: ["jenis_metode", "jenis metode", "method type"],
     .category: ["kategori", "category"],
     .status: ["status"],
     .trialEnd: ["trial_berakhir", "trial berakhir", "trial end"],
     .notes: ["catatan", "notes", "keterangan"],
     .cancelURL: ["link_berhenti", "link berhenti", "cancel url"],
+    .members: ["patungan", "shared", "members"],
 ]
 
 public func guessMapping(header: [String]) -> [ImportField: Int] {
@@ -37,6 +39,40 @@ public func guessMapping(header: [String]) -> [ImportField: Int] {
     for (field, names) in columnNames {
         if let index = cleaned.firstIndex(where: { names.contains($0) }) { mapping[field] = index }
     }
+    return mapping
+}
+
+/// One person of a shared bill, as written into the CSV cell.
+private struct SharedPerson: Codable {
+    var nama: String
+    var bagian: String?
+    var sejak: String
+    /// Billing day to the day they paid.
+    var bayar: [String: String]?
+}
+
+/// A first line with no known column name but with a price in it is data, not a header.
+public func hasHeader(_ rows: [[String]]) -> Bool {
+    guard let first = rows.first else { return true }
+    if !guessMapping(header: first).isEmpty { return true }
+    return !first.contains { (parseAmount($0.trimmingCharacters(in: .whitespaces)) ?? 0) > 0 }
+}
+
+/// Without a header the columns are guessed from the first line's content.
+public func guessMapping(rows: [[String]], hasHeader: Bool) -> [ImportField: Int] {
+    guard let first = rows.first else { return [:] }
+    if hasHeader { return guessMapping(header: first) }
+    let cells = first.map { $0.trimmingCharacters(in: .whitespaces) }
+    var mapping: [ImportField: Int] = [:]
+    var utc = Calendar(identifier: .gregorian)
+    utc.timeZone = TimeZone(identifier: "UTC")!
+    func isDate(_ text: String) -> Bool { parseDate(text, today: Date(), calendar: utc) != nil }
+    // A written-out date first; a bare day of month only if there is none.
+    mapping[.date] = cells.firstIndex { Int($0) == nil && isDate($0) }
+        ?? cells.lastIndex { (1...31).contains(Int($0) ?? 0) }
+    mapping[.price] = cells.indices.filter { $0 != mapping[.date] && parseAmount(cells[$0]) != nil }
+        .max { parseAmount(cells[$0])! < parseAmount(cells[$1])! }
+    mapping[.name] = cells.indices.first { $0 != mapping[.date] && $0 != mapping[.price] && !cells[$0].isEmpty }
     return mapping
 }
 
@@ -163,11 +199,11 @@ private let statusNames: [String: SubStatus] = [
 ]
 
 public func importRows(_ rows: [[String]], mapping: [ImportField: Int], today: Date,
-                       language: Language = .id, calendar: Calendar) -> ImportResult {
+                       language: Language = .id, calendar: Calendar, hasHeader: Bool = true) -> ImportResult {
     var result = ImportResult(subscriptions: [], errors: [])
     var methods: [String: PaymentMethodInfo] = [:]
 
-    for (index, row) in rows.enumerated().dropFirst() {
+    for (index, row) in rows.enumerated().dropFirst(hasHeader ? 1 : 0) {
         func value(_ field: ImportField) -> String {
             guard let column = mapping[field], column >= 0, column < row.count else { return "" }
             return row[column].trimmingCharacters(in: .whitespacesAndNewlines)
@@ -208,7 +244,8 @@ public func importRows(_ rows: [[String]], mapping: [ImportField: Int], today: D
         var method: PaymentMethodInfo?
         let methodName = value(.method)
         if !methodName.isEmpty {
-            method = methods[methodName.lowercased()] ?? PaymentMethodInfo(name: methodName)
+            method = methods[methodName.lowercased()]
+                ?? PaymentMethodInfo(name: methodName, kind: MethodKind(rawValue: value(.methodKind).lowercased()) ?? .other)
             methods[methodName.lowercased()] = method
         }
 
@@ -219,6 +256,19 @@ public func importRows(_ rows: [[String]], mapping: [ImportField: Int], today: D
             category: value(.category), status: status, trialEnd: trialEnd,
             notes: value(.notes), cancelURL: value(.cancelURL))
         info.account = value(.account)
+        if !value(.members).isEmpty {
+            let people = try? JSONDecoder().decode([SharedPerson].self, from: Data(value(.members).utf8))
+            var valid = people != nil
+            for person in people ?? [] {
+                let amount = person.bagian.flatMap(parseAmount)
+                guard let since = parseDate(person.sejak, today: today, calendar: calendar),
+                      person.bagian == nil || amount != nil else { valid = false; break }
+                let member = Member(name: person.nama, amount: amount, since: since)
+                info.members.append(member)
+                for (day, paidOn) in person.bayar ?? [:] { info.memberPaid[paymentKey(member.id, day)] = paidOn }
+            }
+            guard valid else { fail(language.pick("Data patungan tidak valid", "Sharing data is invalid")); continue }
+        }
         result.subscriptions.append(info)
     }
     return result
@@ -238,6 +288,19 @@ public func exportRows(_ subs: [SubscriptionInfo], calendar: Calendar) -> [[Stri
         case .yearly: return "tahunan"
         }
     }
+    func people(_ sub: SubscriptionInfo) -> String {
+        guard !sub.members.isEmpty else { return "" }
+        let list = sub.members.map { member in
+            let prefix = paymentKey(member.id, "")
+            let paid = sub.memberPaid.filter { $0.key.hasPrefix(prefix) }
+                .map { (String($0.key.dropFirst(prefix.count)), $0.value) }
+            return SharedPerson(nama: member.name, bagian: member.amount.map(amountText), sejak: text(member.since),
+                                bayar: paid.isEmpty ? nil : Dictionary(uniqueKeysWithValues: paid))
+        }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        return (try? encoder.encode(list)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+    }
     let header = ImportField.allCases.map { columnNames[$0]![0] }
     return [header] + subs.map { sub in
         ImportField.allCases.map { field in
@@ -250,11 +313,13 @@ public func exportRows(_ subs: [SubscriptionInfo], calendar: Calendar) -> [[Stri
             case .cycle: return cycle(sub.cycle)
             case .date: return text(sub.anchor)
             case .method: return sub.method?.name ?? ""
+            case .methodKind: return sub.method?.kind.rawValue ?? ""
             case .category: return sub.category
             case .status: return sub.status.rawValue
             case .trialEnd: return text(sub.trialEnd)
             case .notes: return sub.notes
             case .cancelURL: return sub.cancelURL
+            case .members: return people(sub)
             }
         }
     }

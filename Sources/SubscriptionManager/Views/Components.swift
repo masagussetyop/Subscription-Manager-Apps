@@ -146,6 +146,19 @@ struct CheckRow: View {
     }
 }
 
+extension View {
+    /// Shown by the sheet itself, since the main window's alert cannot appear over it.
+    func saveFailureAlert(_ message: Binding<String?>, _ state: AppState) -> some View {
+        alert(state.t("Belum tersimpan", "Not saved"), isPresented: Binding(
+            get: { message.wrappedValue != nil }, set: { if !$0 { message.wrappedValue = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text((message.wrappedValue ?? "") + "\n"
+                 + state.t("Isianmu masih ada. Coba simpan lagi.", "What you entered is still here. Try saving again."))
+        }
+    }
+}
+
 extension MethodKind {
     var icon: String {
         switch self {

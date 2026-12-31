@@ -14,6 +14,7 @@ struct SubscriptionForm: View {
     @State private var methodID: UUID?
     @State private var newMethod = ""
     @State private var typingCategory = false
+    @State private var failure: String?
     @State private var service: String
 
     private static let other = "*other"
@@ -38,6 +39,7 @@ struct SubscriptionForm: View {
             form
         }
         .frame(width: 480, height: 560)
+        .saveFailureAlert($failure, state)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button(state.t("Batal", "Cancel")) { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
@@ -206,8 +208,11 @@ struct SubscriptionForm: View {
         let target = record ?? SubscriptionRecord()
         if record == nil { context.insert(target) }
         target.apply(info, method: method)
-        state.save(context)
-        dismiss()
+        if state.save(context) { return dismiss() }
+        // Stay open with what was typed, and undo the half-made records so a retry does not double them.
+        context.rollback()
+        failure = state.errorMessage
+        state.errorMessage = nil
     }
 }
 
