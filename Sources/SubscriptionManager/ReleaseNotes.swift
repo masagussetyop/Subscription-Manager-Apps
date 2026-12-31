@@ -15,6 +15,10 @@ struct ReleaseNote {
 }
 
 let releaseNotes = [
+    ReleaseNote(date: "2026-12-31", version: "0.5.1", features: [], fixes: [
+        .init(id: "Bar gulir di Pengaturan sekarang di tepi kanan jendela.", en: "The scroll bar in Settings is now at the window's right edge."),
+        .init(id: "Baris Pengaturan dirapikan dan dikelompokkan ulang.", en: "Settings rows are aligned and regrouped."),
+    ]),
     ReleaseNote(date: "2026-12-31", version: "0.5.0", features: [
         .init(id: "Salah tekan Lewati bisa langsung diurungkan.", en: "Undo a skip right after you make it."),
         .init(id: "Tagihan terlewat di menu bar Mac juga bisa dilewati.", en: "Overdue charges in the Mac menu bar can be skipped too."),
