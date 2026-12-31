@@ -104,7 +104,7 @@ private struct UpcomingWidget: Widget {
             WidgetBody(entry: entry).containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("Tagihan / Upcoming charges")
-        .description("Tagihan terdekat dan uang yang perlu disiapkan.")
+        .description("Tagihan terdekat dan uang yang perlu disiapkan. / The next charges and what to set aside.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
