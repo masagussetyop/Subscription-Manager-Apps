@@ -51,6 +51,8 @@ enum AppSection: String, CaseIterable, Identifiable {
     let trash = Trash(folder: dataFolder.appending(path: "trash"))
     /// The deletion that can still be undone from the bar.
     var lastDeleted: Trash.Entry?
+    /// The skip that can still be undone from the same bar.
+    var lastSkipped: SkippedCharge?
     /// Totals are shown in this currency, and new subscriptions start with it.
     var currency = UserDefaults.standard.string(forKey: "currency") ?? "IDR" {
         didSet { UserDefaults.standard.set(currency, forKey: "currency") }
@@ -160,6 +162,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         if save(context) {
             keys.forEach(logos.forget)
             lastDeleted = entry
+            lastSkipped = nil
         } else {
             context.rollback()
             trash.remove(entry)
@@ -175,6 +178,20 @@ enum AppSection: String, CaseIterable, Identifiable {
             context.rollback()
             errorMessage = t("Gagal memulihkan", "Could not restore") + ": \(error.localizedDescription)"
         }
+    }
+
+    func skip(_ date: Date, of record: SubscriptionRecord, _ context: ModelContext) {
+        guard let day = record.skip(date), save(context) else { return }
+        lastSkipped = SkippedCharge(recordID: record.id, day: day, title: record.info.title)
+        lastDeleted = nil
+    }
+
+    func undoSkip(_ skipped: SkippedCharge, _ context: ModelContext) {
+        lastSkipped = nil
+        let records = (try? context.fetch(FetchDescriptor<SubscriptionRecord>())) ?? []
+        guard let record = records.first(where: { $0.id == skipped.recordID }) else { return }
+        record.unskip(skipped.day)
+        save(context)
     }
 
     func autoBackup(_ context: ModelContext) {
@@ -255,6 +272,13 @@ struct PaidToggle: View {
 }
 
 /// For an unpaid charge that was never billed. It can be brought back from the subscription's form.
+struct SkippedCharge: Identifiable {
+    let id = UUID()
+    var recordID: UUID
+    var day: String
+    var title: String
+}
+
 struct SkipButton: View {
     let charge: Charge
     let records: [SubscriptionRecord]
@@ -264,8 +288,7 @@ struct SkipButton: View {
     var body: some View {
         Button(state.t("Lewati", "Skip")) {
             guard let record = records.first(where: { $0.id == charge.sub.id }) else { return }
-            record.skip(charge.date)
-            state.save(context)
+            state.skip(charge.date, of: record, context)
         }
         .buttonStyle(.borderless)
         .font(.subheadline)

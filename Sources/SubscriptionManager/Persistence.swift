@@ -142,10 +142,15 @@ import SubscriptionCore
     }
 
     /// Dismisses one unpaid charge. Nothing is recorded as paid and no balance moves.
-    func skip(_ date: Date) {
+    /// The day it recorded, or nil when that charge was already paid or skipped.
+    @discardableResult func skip(_ date: Date) -> String? {
         let key = dayKey(date, calendar: appCalendar)
-        if !paidDays.contains(key), !skippedDays.contains(key) { skippedDays.append(key) }
+        guard !paidDays.contains(key), !skippedDays.contains(key) else { return nil }
+        skippedDays.append(key)
+        return key
     }
+
+    func unskip(_ day: String) { skippedDays.removeAll { $0 == day } }
 
     /// The day after a trial ends it is an ordinary paid subscription. True when it changed.
     func expireTrial(today: Date) -> Bool {

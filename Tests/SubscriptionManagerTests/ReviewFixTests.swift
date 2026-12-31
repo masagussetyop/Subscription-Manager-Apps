@@ -231,3 +231,13 @@ private actor Counter {
     try after.restore(into: container.mainContext)
     #expect(record.skippedDays == ["2027-01-05"])
 }
+
+@MainActor @Test func undoingASkipBringsBackOnlyThatCharge() throws {
+    let container = try makeContainer(inMemory: true)
+    let record = saved(container, method: nil)
+    record.skip(date(1, 5))
+    let day = try #require(record.skip(date(2, 5)))
+    #expect(record.skip(date(2, 5)) == nil)
+    record.unskip(day)
+    #expect(record.skippedDays == ["2027-01-05"])
+}

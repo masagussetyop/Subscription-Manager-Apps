@@ -7,6 +7,23 @@ struct UndoBar: View {
     @Environment(\.modelContext) private var context
 
     var body: some View {
+        if let skipped = state.lastSkipped {
+            HStack(spacing: 12) {
+                Image(systemName: "forward.end").foregroundStyle(.secondary)
+                Text(state.t("\(skipped.title) dilewati", "\(skipped.title) skipped")).lineLimit(1)
+                Button(state.t("Urungkan", "Undo")) { state.undoSkip(skipped, context) }
+                    .keyboardShortcut("z", modifiers: .command)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(.regularMaterial, in: Capsule())
+            .shadow(radius: 8, y: 2)
+            .padding(.bottom, 16)
+            .task(id: skipped.id) {
+                try? await Task.sleep(for: .seconds(10))
+                if !Task.isCancelled { state.lastSkipped = nil }
+            }
+        }
         if let entry = state.lastDeleted {
             HStack(spacing: 12) {
                 Image(systemName: "trash").foregroundStyle(.secondary)

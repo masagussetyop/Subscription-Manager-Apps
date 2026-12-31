@@ -48,10 +48,12 @@ struct MenuBarView: View {
                         Text(charge.sub.title).lineLimit(1)
                         Text(shortDate(charge.date, state.language)).font(.caption).foregroundStyle(.secondary)
                         Spacer()
+                        SkipButton(charge: charge, records: records)
                         Text(formatMoney(charge.money)).monospacedDigit()
                     }
                 }
             }
+            UndoBar()
             if !upcoming.isEmpty {
                 Divider()
                 Text(state.t("Berikutnya", "Upcoming")).font(.subheadline).foregroundStyle(.secondary)
